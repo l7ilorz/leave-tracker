@@ -1,0 +1,2713 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>출타 기록</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="출타 기록">
+<meta name="theme-color" content="#163029">
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --green: #15803D;
+    --green-bg: #DCFCE7;
+    --amber: #B45309;
+    --amber-bg: #FEF3C7;
+    --red: #B91C1C;
+    --red-bg: #FEE2E2;
+    --blue: #1D4ED8;
+    --blue-bg: #DBEAFE;
+    --cal-leave-bg: #FFE3E7;
+    --cal-leave-text: #B4233C;
+    --cal-out-bg: #DEECFF;
+    --cal-out-text: #1E4FA3;
+    --cal-combat-bg: #DCFCE7;
+    --cal-combat-text: #166534;
+    --cal-clinic-bg: #FCE7F3;
+    --cal-clinic-text: #9D174D;
+    --radius-card: 20px;
+    --radius-inner: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .08);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --green: #4ADE80;
+      --green-bg: rgb(74 222 128 / .16);
+      --amber: #FBBF24;
+      --amber-bg: rgb(251 191 36 / .16);
+      --red: #F87171;
+      --red-bg: rgb(248 113 113 / .16);
+      --blue: #60A5FA;
+      --blue-bg: rgb(96 165 250 / .16);
+      --cal-leave-bg: rgb(251 113 133 / .26);
+      --cal-leave-text: #FFC2CC;
+      --cal-out-bg: rgb(96 165 250 / .24);
+      --cal-out-text: #BFDBFE;
+      --cal-combat-bg: rgb(74 222 128 / .24);
+      --cal-combat-text: #BBF7D0;
+      --cal-clinic-bg: rgb(244 114 182 / .26);
+      --cal-clinic-text: #FBCFE8;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    min-height: 100vh;
+  }
+  /* Top Swipe Switcher & Pager */
+  .top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--ground);
+    padding: 10px 16px 8px;
+    display: flex;
+    justify-content: center;
+  }
+  .seg-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--fill);
+    border-radius: 999px;
+    padding: 4px;
+    width: 100%;
+    max-width: 280px;
+  }
+  .seg-btn {
+    appearance: none;
+    border: 0;
+    min-height: 40px;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--quiet);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 160ms ease-out, color 160ms ease-out;
+  }
+  .seg-btn.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 2px 8px rgb(0 0 0 / .08);
+  }
+  .pager {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    min-width: 0;
+  }
+  .pager::-webkit-scrollbar { display: none; }
+  .page-pane {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 6px 16px calc(32px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  @media (min-width: 680px) {
+    .wrap {
+      padding: 12px 24px calc(40px + env(safe-area-inset-bottom));
+      gap: 16px;
+    }
+    .stats-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  .card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: 18px;
+  }
+  .hero {
+    background: linear-gradient(135deg, #163029 0%, #1C2E2A 55%, #111F1C 100%);
+    color: #FFFFFF;
+    border-radius: var(--radius-card);
+    padding: 20px;
+    overflow: hidden;
+  }
+  .hero-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .hero-label {
+    font-size: 13px;
+    color: rgb(255 255 255 / .76);
+    margin: 0 0 6px;
+  }
+  .hero-dday {
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin: 0;
+  }
+  .hero-dday .unit {
+    font-size: 18px;
+    font-weight: 500;
+    color: rgb(255 255 255 / .72);
+    margin-left: 6px;
+  }
+  .hero-sub {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: rgb(255 255 255 / .76);
+  }
+  .hero-edit-btn {
+    appearance: none;
+    border: 0;
+    background: rgb(255 255 255 / .14);
+    color: #FFFFFF;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  .hero-edit-btn:active { transform: scale(.97); opacity: .88; }
+  .hero-rank-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / .16);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .rank-timeline {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    position: relative;
+  }
+  .rank-step {
+    background: var(--fill);
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    border: 1.5px solid transparent;
+  }
+  .rank-step.done { opacity: .68; }
+  .rank-step.current {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .rank-step-name {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .rank-step-date {
+    font-size: 11px;
+    opacity: .82;
+    white-space: nowrap;
+  }
+  .rank-step-tag {
+    font-size: 10px;
+    font-weight: 700;
+    opacity: .9;
+  }
+  .rank-meta-bar {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--fill);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--quiet);
+  }
+  .rank-meta-bar strong { color: var(--text); }
+  .cal-bar.tentative {
+    opacity: .72;
+    border: 1.5px dashed currentColor;
+  }
+  .progress-wrap { margin-top: 18px; }
+  .hero-work-tiny {
+    margin: 6px 0 0;
+    font-size: 11px;
+    color: rgb(255 255 255 / .72);
+    text-align: right;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: rgb(255 255 255 / .78);
+    margin-bottom: 7px;
+  }
+  .track {
+    height: 8px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / .22);
+    overflow: hidden;
+  }
+  .track-fill {
+    height: 100%;
+    background: #FFFFFF;
+    border-radius: 999px;
+    transition: width 240ms ease-out;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  .card-note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.4;
+  }
+
+  .total-leave-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .total-leave-cell {
+    background: var(--fill);
+    border-radius: var(--radius-inner);
+    padding: 11px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .total-leave-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .total-leave-num {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .total-leave-num .u {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--quiet);
+    margin-left: 3px;
+  }
+  .mini-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .mini-stat {
+    appearance: none;
+    border: 0;
+    text-align: center;
+    background: var(--fill);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 4px;
+    min-height: 50px;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: transform 120ms ease-out;
+  }
+  .mini-stat:active { transform: scale(.96); }
+  .mini-stat-label { font-size: 11px; color: var(--quiet); white-space: nowrap; }
+  .mini-stat-num { font-size: 17px; font-weight: 700; line-height: 1.1; }
+  .mini-stat-num .u { font-size: 11px; font-weight: 500; color: var(--quiet); margin-left: 1px; }
+  .mini-stat-sub { font-size: 10px; color: var(--quiet); }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .stat-tile {
+    appearance: none;
+    border: 0;
+    text-align: left;
+    background: var(--fill);
+    color: var(--text);
+    border-radius: var(--radius-inner);
+    padding: 13px 14px;
+    min-height: 76px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 120ms ease-out;
+  }
+  .stat-tile:active { transform: scale(.97); }
+  .stat-label { font-size: 12px; color: var(--quiet); margin-bottom: 6px; }
+  .stat-num { font-size: 24px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+  .stat-num .u { font-size: 13px; font-weight: 500; color: var(--quiet); margin-left: 2px; }
+  .stat-sub { font-size: 12px; color: var(--quiet); margin-top: 4px; }
+
+  .tmo-box {
+    background: var(--fill);
+    border-radius: var(--radius-inner);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    appearance: none;
+    border: 0;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 120ms ease-out;
+  }
+  .chip.on-card { background: var(--fill); }
+  .chip:active { transform: scale(.97); }
+  .chip.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .chip-sub {
+    font-size: 11px;
+    font-weight: 600;
+    opacity: .75;
+  }
+  .tmo-result {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .tmo-result.ok { color: var(--green); }
+  .tmo-result.warn { color: var(--amber); }
+  .tmo-result.no { color: var(--red); }
+
+  .add-btn {
+    appearance: none;
+    border: 0;
+    background: var(--key);
+    color: var(--on-key);
+    min-height: 44px;
+    padding: 0 15px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+    white-space: nowrap;
+  }
+  .add-btn:active { transform: scale(.97); }
+
+  .ticket-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .ticket-card {
+    appearance: none;
+    border: 0;
+    text-align: left;
+    background: var(--fill);
+    color: var(--text);
+    border-radius: var(--radius-inner);
+    padding: 12px 13px;
+    min-height: 70px;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  .ticket-card:active { transform: scale(.97); }
+  .ticket-card.used { opacity: .55; }
+  .ticket-card.reserved {
+    border: 1.5px dashed var(--amber);
+    opacity: .88;
+  }
+  .ticket-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .ticket-days {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .ticket-name {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .ticket-meta {
+    font-size: 11px;
+    color: var(--quiet);
+  }
+  .hint-banner {
+    background: var(--fill);
+    border-radius: var(--radius-inner);
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .row {
+    appearance: none;
+    border: 0;
+    width: 100%;
+    text-align: left;
+    background: var(--fill);
+    color: var(--text);
+    border-radius: var(--radius-inner);
+    padding: 13px 14px;
+    min-height: 60px;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: transform 120ms ease-out;
+  }
+  .row:active { transform: scale(.98); }
+  .row-main { min-width: 0; flex: 1; }
+  .row-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .row-meta {
+    font-size: 13px;
+    color: var(--quiet);
+    margin: 0;
+    line-height: 1.4;
+  }
+  .row-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .row-days { font-size: 14px; font-weight: 700; }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .tag-green { background: var(--green-bg); color: var(--green); }
+  .tag-amber { background: var(--amber-bg); color: var(--amber); }
+  .tag-red { background: var(--red-bg); color: var(--red); }
+  .tag-blue { background: var(--blue-bg); color: var(--blue); }
+  .tag-gray { background: var(--card); color: var(--quiet); }
+  .empty {
+    text-align: center;
+    padding: 20px 12px;
+    color: var(--quiet);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .filter-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    margin-bottom: 10px;
+    min-width: 0;
+  }
+  .filter-chip {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--quiet);
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .filter-chip.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+
+  .ask-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    border-radius: var(--radius-inner);
+    background: var(--fill);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    gap: 6px;
+    transition: transform 120ms ease-out;
+  }
+  .ask-link:active { transform: scale(.98); }
+
+  /* Calendar */
+  .cal-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .cal-month-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .cal-nav-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cal-btn {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .cal-btn:active { transform: scale(.95); }
+  .cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--quiet);
+    margin-bottom: 6px;
+  }
+  .cal-weekdays span:first-child { color: var(--cal-leave-text); }
+  .cal-weekdays span:last-child { color: var(--cal-out-text); }
+  .cal-weeks {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .cal-week {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-bottom: 4px;
+    min-height: 58px;
+  }
+  .cal-day-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+  }
+  .cal-cell {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    min-height: 36px;
+    border-radius: 10px;
+    padding: 3px 0 2px;
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 1px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .cal-cell.holiday .cal-num { color: var(--cal-leave-text); }
+  .cal-hol-name {
+    font-size: 9px;
+    line-height: 1.1;
+    color: var(--cal-leave-text);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .cal-cell:active { transform: scale(.92); }
+  .cal-cell.empty { cursor: default; pointer-events: none; }
+  .cal-cell.today .cal-num {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .cal-cell.sun .cal-num { color: var(--cal-leave-text); }
+  .cal-cell.sat .cal-num { color: var(--cal-out-text); }
+  .cal-cell.today .cal-num { color: var(--on-key); }
+  .cal-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .cal-lanes {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .cal-lane {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    align-items: center;
+  }
+  .cal-bar {
+    appearance: none;
+    border: 0;
+    min-height: 22px;
+    padding: 2px 7px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    transition: opacity 120ms ease-out;
+  }
+  .cal-bar:active { opacity: .8; }
+  .cal-bar.leave {
+    background: var(--cal-leave-bg);
+    color: var(--cal-leave-text);
+  }
+  .cal-bar.out {
+    background: var(--cal-out-bg);
+    color: var(--cal-out-text);
+  }
+  .cal-bar.combat {
+    background: var(--cal-combat-bg);
+    color: var(--cal-combat-text);
+  }
+  .cal-bar.clinic {
+    background: var(--cal-clinic-bg);
+    color: var(--cal-clinic-text);
+  }
+  .cal-cell {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .cal-cell.pressing { transform: scale(.88); opacity: .75; }
+  .tag-combat { background: var(--cal-combat-bg); color: var(--cal-combat-text); }
+  .tag-clinic { background: var(--cal-clinic-bg); color: var(--cal-clinic-text); }
+  .swatch.combat { background: var(--cal-combat-bg); }
+  .cal-bar.milestone {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .swatch.milestone { background: var(--key); }
+  .cal-bar.round-l { border-top-left-radius: 7px; border-bottom-left-radius: 7px; margin-left: 2px; }
+  .cal-bar.round-r { border-top-right-radius: 7px; border-bottom-right-radius: 7px; margin-right: 2px; }
+  .cal-legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--quiet);
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    display: inline-block;
+  }
+  .swatch.leave { background: var(--cal-leave-bg); }
+  .swatch.out { background: var(--cal-out-bg); }
+  .quick-ticket-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .quick-ticket-btn {
+    appearance: none;
+    border: 0;
+    min-height: 44px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: transform 120ms ease-out;
+  }
+  .quick-ticket-btn:active { transform: scale(.96); }
+  .qt-reward { background: var(--green-bg); color: var(--green); }
+  .qt-comfort { background: var(--blue-bg); color: var(--blue); }
+  .qt-comp { background: var(--amber-bg); color: var(--amber); }
+
+  /* Bottom Sheet */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / .45);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+  }
+  .backdrop.open { display: flex; }
+  .sheet {
+    width: 100%;
+    max-width: 560px;
+    background: var(--card);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 28px rgb(0 0 0 / .18);
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .sheet-title { margin: 0; font-size: 18px; font-weight: 700; }
+  .icon-btn {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .input {
+    appearance: none;
+    width: 100%;
+    min-height: 46px;
+    border: 0;
+    border-radius: var(--radius-inner);
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    padding: 10px 14px;
+    outline: none;
+  }
+  .input:focus { box-shadow: 0 0 0 2px var(--key); }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .three-col {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .auto-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--green);
+    margin-top: 2px;
+  }
+  .ticket-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 20px;
+  }
+  .pick-chip {
+    appearance: none;
+    border: 0;
+    min-height: 44px;
+    padding: 0 13px;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 120ms ease-out;
+  }
+  .pick-chip:active { transform: scale(.97); }
+  .pick-chip.selected {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .sheet-preview {
+    background: var(--fill);
+    border-radius: var(--radius-inner);
+    padding: 12px 14px;
+    font-size: 13px;
+    margin-bottom: 14px;
+    line-height: 1.45;
+  }
+  .sheet-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .btn-primary {
+    flex: 1;
+    appearance: none;
+    border: 0;
+    min-height: 48px;
+    border-radius: var(--radius-inner);
+    background: var(--key);
+    color: var(--on-key);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-danger {
+    appearance: none;
+    border: 0;
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: var(--radius-inner);
+    background: var(--red-bg);
+    color: var(--red);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .glyph { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="glyph-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="glyph-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="glyph-pencil" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="glyph-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="glyph-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="glyph-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+</svg>
+
+<header class="top-bar" aria-label="화면 전환">
+  <div class="seg-nav">
+    <button type="button" class="seg-btn active" id="segHome" data-page="0">홈</button>
+    <button type="button" class="seg-btn" id="segCal" data-page="1">캘린더</button>
+  </div>
+</header>
+
+<div class="pager" id="pager">
+  <!-- Page 0: Home (default) -->
+  <div class="page-pane" id="paneHome">
+    <main class="wrap">
+      <section class="hero" aria-label="전역 디데이">
+        <div class="hero-top">
+          <div>
+            <span class="hero-rank-pill" id="heroRankPill">육군 · 상병 2호봉</span>
+            <p class="hero-label">전역까지</p>
+            <p class="hero-dday" id="heroDday">D-0<span class="unit">남음</span></p>
+            <p class="hero-sub" id="heroDates">육군 · 설정에서 내 입대일을 입력해 주세요</p>
+          </div>
+          <button type="button" class="hero-edit-btn" id="openSettingsBtn">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-pencil"></use></svg>
+            설정
+          </button>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="heroPct">복무율 0%</span>
+            <span id="heroTotalRemain">남은 휴가 0일</span>
+          </div>
+          <div class="track"><div class="track-fill" id="heroBar" style="width:0%"></div></div>
+          <p class="hero-work-tiny" id="heroWorkTiny"></p>
+        </div>
+      </section>
+
+      <section class="card" aria-label="출타 잔여 일수">
+        <div class="card-head">
+          <h2 class="card-title">내 휴가·출타 현황</h2>
+          <p class="card-note">옆으로 밀면 캘린더 →</p>
+        </div>
+        <div class="total-leave-bar">
+          <div class="total-leave-cell">
+            <span class="total-leave-label">총 휴가일수</span>
+            <span class="total-leave-num" id="statTotalGrant">0<span class="u">일</span></span>
+          </div>
+          <div class="total-leave-cell">
+            <span class="total-leave-label">남은 휴가일수</span>
+            <span class="total-leave-num" id="statTotalLeave">0<span class="u">일</span></span>
+          </div>
+        </div>
+        <div class="mini-stats-grid" id="statsGrid">
+          <button type="button" class="mini-stat" data-edit="grant">
+            <span class="mini-stat-label">남은 연가</span>
+            <span class="mini-stat-num" id="statAnnual">24<span class="u">일</span></span>
+          </button>
+          <button type="button" class="mini-stat" data-edit="ticket-reward">
+            <span class="mini-stat-label">남은 포상</span>
+            <span class="mini-stat-num" id="statReward">0<span class="u">일</span></span>
+          </button>
+          <button type="button" class="mini-stat" data-edit="ticket-comfort">
+            <span class="mini-stat-label">남은 위로</span>
+            <span class="mini-stat-num" id="statComfort">0<span class="u">일</span></span>
+          </button>
+          <button type="button" class="mini-stat" data-edit="ticket-comp">
+            <span class="mini-stat-label">남은 보상</span>
+            <span class="mini-stat-num" id="statComp">0<span class="u">일</span></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="card" aria-label="계급 타임라인">
+        <div class="card-head">
+          <h2 class="card-title">계급·호봉 타임라인</h2>
+          <p class="card-note" id="rankHeaderNote">정기 진급 기준</p>
+        </div>
+        <div class="rank-timeline" id="rankTimeline"></div>
+        <div class="rank-meta-bar" id="rankMetaBar"></div>
+      </section>
+
+      <section class="card" aria-label="포상 위로 보상 티켓함">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">포상·위로·보상 티켓함</h2>
+            <p class="card-note" id="ticketSummary">정해진 일수 묶음으로 등록해 두고 출타 때 골라 쓰세요</p>
+          </div>
+        </div>
+        <div class="quick-ticket-row">
+          <button type="button" class="quick-ticket-btn qt-reward" data-qtype="reward">+ 포상</button>
+          <button type="button" class="quick-ticket-btn qt-comfort" data-qtype="comfort">+ 위로</button>
+          <button type="button" class="quick-ticket-btn qt-comp" data-qtype="comp">+ 보상</button>
+        </div>
+        <div class="filter-row" id="ticketFilterRow">
+          <button type="button" class="filter-chip active" data-tfilter="unused">미사용</button>
+          <button type="button" class="filter-chip" data-tfilter="reserved">가등록</button>
+          <button type="button" class="filter-chip" data-tfilter="used">사용됨</button>
+          <button type="button" class="filter-chip" data-tfilter="all">전체</button>
+        </div>
+        <div id="ticketContainer"></div>
+      </section>
+
+      <section class="card" aria-label="TMO 무료 판별기">
+        <div class="card-head">
+          <h2 class="card-title">TMO 무료 기차 빠른 체크</h2>
+          <p class="card-note">이번 출타 구성 선택</p>
+        </div>
+        <div class="tmo-box">
+          <div class="chip-row" id="tmoChips">
+            <button type="button" class="chip active" data-tmo="reward_only">포상·위로·보상만</button>
+            <button type="button" class="chip" data-tmo="has_annual">연가 1일 이상 포함</button>
+            <button type="button" class="chip" data-tmo="stay_out">외박·외출</button>
+          </div>
+          <div class="tmo-result ok" id="tmoResult">왕복 무료(후급) 대상이에요! 탑승 전에 꼭 TMO 들러서 처리하세요. 특실은 차액(서울~부산 KTX 기준 23,900원) 본인 부담이에요.</div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="출타 기록 목록">
+        <div class="card-head">
+          <h2 class="card-title">출타 기록</h2>
+          <button type="button" class="add-btn" id="openAddBtn">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+            추가
+          </button>
+        </div>
+        <div class="filter-row" id="filterRow">
+          <button type="button" class="filter-chip active" data-filter="leave">휴가</button>
+          <button type="button" class="filter-chip" data-filter="overnight">외박</button>
+          <button type="button" class="filter-chip" data-filter="outing">외출</button>
+        </div>
+        <div class="list" id="entryList"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Page 1: Calendar -->
+  <div class="page-pane" id="paneCal">
+    <div class="wrap">
+      <section class="card" aria-label="출타 캘린더">
+        <div class="cal-nav">
+          <h2 class="cal-month-title" id="calTitle">2026년 12월</h2>
+          <div class="cal-nav-btns">
+            <button type="button" class="cal-btn" id="calTodayBtn">오늘</button>
+            <button type="button" class="cal-btn" id="calPrevBtn" aria-label="이전 달">
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-left"></use></svg>
+            </button>
+            <button type="button" class="cal-btn" id="calNextBtn" aria-label="다음 달">
+              <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+            </button>
+          </div>
+        </div>
+        <div class="cal-weekdays">
+          <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+        </div>
+        <div class="cal-weeks" id="calGrid"></div>
+        <div class="cal-legend">
+          <span class="legend-item"><span class="swatch leave"></span>휴가</span>
+          <span class="legend-item"><span class="swatch out"></span>외박·외출</span>
+          <span class="legend-item"><span class="swatch combat"></span>전투휴무</span>
+          <span class="legend-item"><span class="swatch milestone"></span>입대·전역</span>
+          <span class="legend-item" style="margin-left:auto">꾹 눌러 전투휴무</span>
+        </div>
+      </section>
+      <section class="card" aria-label="이달의 출타">
+        <div class="card-head">
+          <h2 class="card-title" id="calMonthListTitle">이달의 출타</h2>
+          <button type="button" class="add-btn" id="openAddFromCalBtn">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+            추가
+          </button>
+        </div>
+        <div class="list" id="calMonthList"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Ticket Add / Edit Sheet -->
+<div class="backdrop" id="ticketModal" role="dialog" aria-modal="true" aria-labelledby="ticketModalTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3 class="sheet-title" id="ticketModalTitle">휴가 티켓 등록</h3>
+      <button type="button" class="icon-btn" id="closeTicketModal" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <form id="ticketForm">
+      <input type="hidden" id="tId">
+      <div class="field">
+        <label>종류</label>
+        <div class="chip-row" id="tTypeRow">
+          <button type="button" class="chip on-card active" data-ttype="reward">포상</button>
+          <button type="button" class="chip on-card" data-ttype="comfort">위로</button>
+          <button type="button" class="chip on-card" data-ttype="comp">보상</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="tName">사유 / 이름</label>
+        <input class="input" id="tName" type="text" placeholder="예: 체력특급, 현충시설 외출 보상, 신병 위로" required maxlength="32">
+      </div>
+      <div class="field">
+        <label>정해진 일수 (한 번에 묶어 쓰는 단위)</label>
+        <div class="chip-row" id="tDayChips">
+          <button type="button" class="chip on-card" data-tdays="1">1일</button>
+          <button type="button" class="chip on-card active" data-tdays="2">2일</button>
+          <button type="button" class="chip on-card" data-tdays="3">3일</button>
+          <button type="button" class="chip on-card" data-tdays="4">4일</button>
+          <button type="button" class="chip on-card" data-tdays="5">5일</button>
+        </div>
+        <input class="input" id="tDays" type="number" min="1" max="30" value="2" style="margin-top:6px" placeholder="직접 입력">
+      </div>
+      <div class="field">
+        <label for="tMemo">메모 (선택)</label>
+        <input class="input" id="tMemo" type="text" placeholder="예: 만료일, 받은 날짜, 증서 번호" maxlength="60">
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-danger" id="deleteTicketBtn" style="display:none">삭제</button>
+        <button type="submit" class="btn-primary">티켓 저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Entry Add / Edit Sheet -->
+<div class="backdrop" id="entryModal" role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3 class="sheet-title" id="entryModalTitle">출타 추가</h3>
+      <button type="button" class="icon-btn" id="closeEntryModal" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <form id="entryForm">
+      <input type="hidden" id="fId">
+      <div class="field">
+        <label for="fTitle">이름</label>
+        <input class="input" id="fTitle" type="text" placeholder="예: 설날 포상휴가, 서울 외박" required maxlength="40">
+      </div>
+      <div class="field">
+        <label>상태</label>
+        <div class="chip-row" id="fStatusRow">
+          <button type="button" class="chip on-card active" data-status="confirmed">확정</button>
+          <button type="button" class="chip on-card" data-status="tentative">예정(가등록)</button>
+        </div>
+        <span class="auto-pill" id="fStatusHint" style="color:var(--quiet)">확정된 출타만 잔여 휴가·티켓에서 차감돼요</span>
+      </div>
+      <div class="field">
+        <label>구분</label>
+        <div class="chip-row" id="fKindRow">
+          <button type="button" class="chip on-card active" data-kind="leave">휴가</button>
+          <button type="button" class="chip on-card" data-kind="overnight">외박</button>
+          <button type="button" class="chip on-card" data-kind="outing">외출</button>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="field">
+          <label for="fStart">시작일</label>
+          <input class="input" id="fStart" type="date" required>
+        </div>
+        <div class="field">
+          <label for="fEnd">복귀일</label>
+          <input class="input" id="fEnd" type="date" required>
+        </div>
+      </div>
+      <div id="leaveBreakdown">
+        <div class="field">
+          <label for="fAnnual">연가 사용 (일 · 자유롭게 쪼개 사용)</label>
+          <input class="input" id="fAnnual" type="number" min="0" max="60" value="0">
+          <span class="auto-pill" id="fAnnualRemainHint" style="color:var(--quiet)"></span>
+        </div>
+        <div class="field">
+          <label>함께 묶어 쓸 포상·위로·보상 티켓 선택</label>
+          <div class="ticket-picker" id="fTicketPicker"></div>
+        </div>
+        <div class="field" id="legacyManualBox" style="display:none">
+          <label>직접 입력한 기존 일수 (티켓 미등록분)</label>
+          <div class="two-col">
+            <input class="input" id="fReward" type="number" min="0" max="60" value="0" placeholder="포상(일)">
+            <input class="input" id="fComp" type="number" min="0" max="60" value="0" placeholder="위로·보상(일)">
+          </div>
+        </div>
+      </div>
+      <div class="sheet-preview" id="fPreview"></div>
+      <div class="field">
+        <label for="fMemo">메모 (선택)</label>
+        <input class="input" id="fMemo" type="text" placeholder="현충시설 보상, KTX 시간, 숙소 등" maxlength="100">
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-danger" id="deleteEntryBtn" style="display:none">삭제</button>
+        <button type="submit" class="btn-primary">저장하기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Quick Day Note Sheet (전투휴무) -->
+<div class="backdrop" id="dayNoteModal" role="dialog" aria-modal="true" aria-labelledby="dayNoteTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3 class="sheet-title" id="dayNoteTitle">전투휴무 등록</h3>
+      <button type="button" class="icon-btn" id="closeDayNoteModal" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <form id="dayNoteForm">
+      <input type="hidden" id="dnId">
+      <div class="field">
+        <label for="dnDate">날짜</label>
+        <input class="input" id="dnDate" type="date" required>
+      </div>
+      <div class="field">
+        <label for="dnTitle">이름</label>
+        <input class="input" id="dnTitle" type="text" value="전투휴무" placeholder="전투휴무" required maxlength="24">
+      </div>
+      <div class="field">
+        <label for="dnMemo">메모 (선택)</label>
+        <input class="input" id="dnMemo" type="text" placeholder="예: 소대 전체, 야간 근무 보상" maxlength="60">
+      </div>
+      <p class="card-note" style="margin:0 0 12px">휴가 잔여 일수나 외박·외출 횟수에는 포함되지 않아요.</p>
+      <div class="sheet-actions">
+        <button type="button" class="btn-danger" id="deleteDayNoteBtn" style="display:none">삭제</button>
+        <button type="submit" class="btn-primary">저장하기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Settings Sheet -->
+<div class="backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3 class="sheet-title" id="settingsModalTitle">복무·연가 설정</h3>
+      <button type="button" class="icon-btn" id="closeSettingsModal" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <form id="settingsForm">
+      <div class="field">
+        <label>군종</label>
+        <div class="chip-row" id="sBranchRow">
+          <button type="button" class="chip on-card active" data-branch="army">육군</button>
+          <button type="button" class="chip on-card" data-branch="marine">해병대</button>
+          <button type="button" class="chip on-card" data-branch="navy">해군</button>
+          <button type="button" class="chip on-card" data-branch="airforce">공군</button>
+        </div>
+        <span class="auto-pill" id="sBranchRule">육군·해병대(18개월)는 외박을 휴가와 분리해 기록해요</span>
+      </div>
+      <div class="two-col">
+        <div class="field">
+          <label for="sEnlist">입대일</label>
+          <input class="input" id="sEnlist" type="date" required>
+          <span class="auto-pill" id="sAutoHint">육군 18개월 기준 전역일 자동 계산</span>
+        </div>
+        <div class="field">
+          <label for="sDischarge">전역 예정일</label>
+          <input class="input" id="sDischarge" type="date" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="sGrantAnnual">연가 총 부여 일수 (일)</label>
+        <input class="input" id="sGrantAnnual" type="number" min="0" max="60" required>
+      </div>
+      <div class="field">
+        <label>조기진급 (계급별 따로 선택)</label>
+        <div class="two-col">
+          <div>
+            <span class="card-note" style="display:block;margin-bottom:4px">상병 진급</span>
+            <div class="chip-row" id="sEarlyCplRow">
+              <button type="button" class="chip on-card active" data-ecpl="0">없음</button>
+              <button type="button" class="chip on-card" data-ecpl="1">1개월</button>
+              <button type="button" class="chip on-card" data-ecpl="2">2개월</button>
+            </div>
+          </div>
+          <div>
+            <span class="card-note" style="display:block;margin-bottom:4px">병장 진급</span>
+            <div class="chip-row" id="sEarlySgtRow">
+              <button type="button" class="chip on-card active" data-esgt="0">없음</button>
+              <button type="button" class="chip on-card" data-esgt="1">1개월</button>
+            </div>
+          </div>
+        </div>
+        <span class="auto-pill" id="sEarlyHint">정기 진급 기준 적용 중</span>
+      </div>
+      <p class="card-note" style="margin:0 0 14px">
+        포상·위로·보상휴가는 위 <strong>티켓함</strong>에 1일·2일·3일 단위로 등록해 두면 훨씬 정확하게 관리돼요. (참고: 이전 메모 수치 <span id="sLegacyNote"></span>)
+      </p>
+      <div class="sheet-actions">
+        <button type="submit" class="btn-primary">적용하기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(() => {
+  const DEFAULTS = {
+    branch: 'army',
+    enlist: '2026-01-05',
+    discharge: '2027-07-04',
+    grantAnnual: 24,
+    grantReward: 0,
+    grantComp: 0,
+  };
+  const BRANCH_INFO = {
+    army: { label: '육군', months: 18, overnightIsLeave: false, rule: '육군·해병대(18개월)는 외박(1박2일·위수지역)을 휴가와 분리해요' },
+    marine: { label: '해병대', months: 18, overnightIsLeave: false, rule: '육군·해병대(18개월)는 외박(1박2일·위수지역)을 휴가와 분리해요' },
+    navy: { label: '해군', months: 20, overnightIsLeave: true, rule: '해군(20개월)은 외박도 휴가일 계산·티켓 연결에 포함돼요' },
+    airforce: { label: '공군', months: 21, overnightIsLeave: true, rule: '공군(21개월)은 외박도 휴가일 계산·티켓 연결에 포함돼요' },
+  };
+  const SEED_ITEM = {
+    id: 'seed_sample_none',
+    title: '',
+    kind: 'leave',
+    start: '',
+    end: '',
+    annual: 0,
+    reward: 0,
+    comp: 0,
+    ticketIds: [],
+    memo: ''
+  };
+  const TYPE_LABEL = { reward: '포상', comfort: '위로', comp: '보상' };
+  const TYPE_TAG = { reward: 'tag-green', comfort: 'tag-blue', comp: 'tag-amber' };
+
+  function lsGet(k, fallback) {
+    try {
+      const v = localStorage.getItem(k);
+      return v === null ? fallback : v;
+    } catch { return fallback; }
+  }
+  function lsSet(k, v) { try { localStorage.setItem(k, String(v)); } catch {} }
+  function lsRemove(k) { try { localStorage.removeItem(k); } catch {} }
+
+  function getBranchInfo(branch) {
+    return BRANCH_INFO[branch] || BRANCH_INFO.army;
+  }
+
+  function isLeaveLike(it, branch) {
+    if (!it) return false;
+    if (it.kind === 'leave') return true;
+    return it.kind === 'overnight' && getBranchInfo(branch).overnightIsLeave;
+  }
+
+  function calcDischargeByBranch(enlistStr, branch) {
+    const d = parseDate(enlistStr);
+    if (!d) return '';
+    const months = getBranchInfo(branch).months;
+    const targetYear = d.getFullYear() + Math.floor((d.getMonth() + months) / 12);
+    const targetMonth = (d.getMonth() + months) % 12;
+    const maxDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+    const day = Math.min(d.getDate(), maxDay);
+    const plusM = new Date(targetYear, targetMonth, day);
+    plusM.setDate(plusM.getDate() - 1);
+    return `${plusM.getFullYear()}-${String(plusM.getMonth()+1).padStart(2,'0')}-${String(plusM.getDate()).padStart(2,'0')}`;
+  }
+
+  function getSettings() {
+    const branch = lsGet('cfg_branch', DEFAULTS.branch);
+    const enlist = lsGet('cfg_enlist', DEFAULTS.enlist);
+    const legacyEarly = Number(lsGet('cfg_early', 0)) || 0;
+    const earlyCpl = Math.max(0, Math.min(2, Number(lsGet('cfg_early_cpl', legacyEarly)) || 0));
+    const earlySgt = Math.max(0, Math.min(1, Number(lsGet('cfg_early_sgt', Math.min(1, legacyEarly))) || 0));
+    return {
+      branch: BRANCH_INFO[branch] ? branch : DEFAULTS.branch,
+      enlist,
+      discharge: lsGet('cfg_discharge', calcDischargeByBranch(enlist, branch) || DEFAULTS.discharge),
+      earlyCpl,
+      earlySgt,
+      grantAnnual: Number(lsGet('grant_annual', DEFAULTS.grantAnnual)) || 0,
+      grantReward: Number(lsGet('grant_reward', DEFAULTS.grantReward)) || 0,
+      grantComp: Number(lsGet('grant_comp', DEFAULTS.grantComp)) || 0,
+    };
+  }
+
+  function addMonthsFirstDay(dateObj, months) {
+    const y = dateObj.getFullYear() + Math.floor((dateObj.getMonth() + months) / 12);
+    const m = (dateObj.getMonth() + months) % 12;
+    return new Date(y, m, 1);
+  }
+  function fmtYM(d) {
+    return `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+  function fmtYMDShort(d) {
+    return `${String(d.getFullYear()).slice(2)}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function calcRankTimeline(enlistStr, earlyCpl, earlySgt, nowDate) {
+    const enlistD = parseDate(enlistStr);
+    if (!enlistD) return null;
+    const baseShift = enlistD.getDate() === 1 ? 0 : 1;
+    const ec = Math.max(0, Math.min(2, Number(earlyCpl) || 0));
+    const es = Math.max(0, Math.min(1, Number(earlySgt) || 0));
+    const pfcD = addMonthsFirstDay(enlistD, 2 + baseShift);
+    const cplD = addMonthsFirstDay(pfcD, Math.max(1, 6 - ec));
+    const sgtD = addMonthsFirstDay(cplD, Math.max(1, 6 - es));
+    const steps = [
+      { key: 'pvt', name: '이병', date: enlistD },
+      { key: 'pfc', name: '일병', date: pfcD },
+      { key: 'cpl', name: '상병', date: cplD },
+      { key: 'sgt', name: '병장', date: sgtD },
+    ];
+    let curIdx = 0;
+    for (let i = 0; i < steps.length; i++) {
+      if (nowDate >= steps[i].date) curIdx = i;
+    }
+    const curStep = steps[curIdx];
+    const hobong = Math.max(1, (nowDate.getFullYear() - curStep.date.getFullYear()) * 12 + (nowDate.getMonth() - curStep.date.getMonth()) + 1);
+    const nextStep = curIdx < 3 ? steps[curIdx + 1] : null;
+    const daysToNext = nextStep ? Math.max(0, diffDays(nowDate, nextStep.date)) : 0;
+    return { steps, curIdx, curRank: curStep.name, hobong, nextStep, daysToNext, earlyCpl: ec, earlySgt: es };
+  }
+
+  function getTickets() {
+    const tickets = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('ticket_')) {
+          try {
+            const obj = JSON.parse(localStorage.getItem(k));
+            if (obj && obj.id) tickets.push(obj);
+          } catch {}
+        }
+      }
+    } catch {}
+    return tickets.sort((a, b) => (a.type || '').localeCompare(b.type || '') || (b.days || 0) - (a.days || 0));
+  }
+
+  function getEntries() {
+    const items = [];
+    let hasAny = false;
+    const seedDeleted = lsGet('deleted_' + SEED_ITEM.id, '') === '1';
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('item_')) {
+          hasAny = true;
+          try {
+            const obj = JSON.parse(localStorage.getItem(k));
+            if (obj && obj.id) items.push(obj);
+          } catch {}
+        }
+      }
+    } catch {}
+    if (!hasAny && !seedDeleted && SEED_ITEM.title) items.push(SEED_ITEM);
+    return items.sort((a, b) => (b.start || '').localeCompare(a.start || ''));
+  }
+
+  function usedTicketMap(entries, branch) {
+    const b = branch || getSettings().branch;
+    const map = {};
+    entries.forEach(it => {
+      if (isLeaveLike(it, b) && Array.isArray(it.ticketIds)) {
+        it.ticketIds.forEach(tid => {
+          map[tid] = { entry: it, state: it.tentative ? 'reserved' : 'used' };
+        });
+      }
+    });
+    return map;
+  }
+
+  function parseDate(s) {
+    const [y, m, d] = (s || '').split('-').map(Number);
+    if (!y || !m || !d) return null;
+    return new Date(y, m - 1, d);
+  }
+  function fmtDate(s) { return s ? s.replaceAll('-', '.') : ''; }
+  function fmtShort(s) {
+    const p = (s || '').split('-');
+    return p.length === 3 ? `${Number(p[1])}/${Number(p[2])}` : s;
+  }
+  function diffDays(a, b) { return Math.round((b - a) / 86400000); }
+  function spanDays(start, end) {
+    const s = parseDate(start), e = parseDate(end);
+    if (!s || !e || e < s) return 0;
+    return diffDays(s, e) + 1;
+  }
+  function todayMid() {
+    const n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  }
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[m]));
+  }
+
+  function calcEntryBreakdown(it, ticketById) {
+    const annual = Number(it.annual) || 0;
+    let reward = Number(it.reward) || 0;
+    let comp = Number(it.comp) || 0;
+    const picked = [];
+    if (Array.isArray(it.ticketIds)) {
+      it.ticketIds.forEach(tid => {
+        const t = ticketById[tid];
+        if (t) {
+          picked.push(t);
+          if (t.type === 'reward') reward += Number(t.days) || 0;
+          else comp += Number(t.days) || 0;
+        }
+      });
+    }
+    return { annual, reward, comp, picked, total: annual + reward + comp };
+  }
+
+  function tmoBadgeFor(it, ticketById, branch) {
+    const curBranch = branch || getSettings().branch;
+    if (it.kind === 'outing') return { cls: 'tag-blue', text: '외출' };
+    if (it.kind === 'overnight' && !getBranchInfo(curBranch).overnightIsLeave) {
+      return { cls: 'tag-blue', text: '외박' };
+    }
+    const b = calcEntryBreakdown(it, ticketById);
+    if (b.annual > 0) return { cls: 'tag-red', text: 'TMO 불가' };
+    if (b.reward + b.comp > 0) return { cls: 'tag-green', text: 'TMO 무료' };
+    return { cls: 'tag-amber', text: it.kind === 'overnight' ? '외박' : '일수 확인' };
+  }
+
+  let activeFilter = sessionStorage.getItem('filter') || 'leave';
+  if (activeFilter === 'all') activeFilter = 'leave';
+  if (activeFilter === 'out') activeFilter = 'overnight';
+  let activeTicketFilter = sessionStorage.getItem('tfilter') || 'unused';
+  let currentKind = 'leave';
+  let currentStatus = 'confirmed';
+  let currentTicketType = 'reward';
+  let selectedTicketIds = [];
+  const _initNow = new Date();
+  let calYear = Number(sessionStorage.getItem('calY')) || _initNow.getFullYear();
+  let calMonth = sessionStorage.getItem('calM') !== null ? Number(sessionStorage.getItem('calM')) : _initNow.getMonth();
+
+  function isoOf(y, m, d) {
+    return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+
+  function getDayNotes() {
+    const notes = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('day_')) {
+          try {
+            const obj = JSON.parse(localStorage.getItem(k));
+            if (obj && obj.id && obj.date) notes.push(obj);
+          } catch {}
+        }
+      }
+    } catch {}
+    return notes.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  }
+
+  const KR_HOLIDAYS = {
+    '2026-01-01': '신정',
+    '2026-02-16': '설 연휴', '2026-02-17': '설날', '2026-02-18': '설 연휴',
+    '2026-03-01': '삼일절', '2026-03-02': '대체공휴일',
+    '2026-05-05': '어린이날',
+    '2026-05-24': '부처님오신날', '2026-05-25': '대체공휴일',
+    '2026-06-06': '현충일',
+    '2026-08-15': '광복절', '2026-08-17': '대체공휴일',
+    '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴',
+    '2026-10-03': '개천절', '2026-10-05': '대체공휴일',
+    '2026-10-09': '한글날',
+    '2026-12-25': '성탄절',
+    '2027-01-01': '신정',
+    '2027-02-06': '설 연휴', '2027-02-07': '설날', '2027-02-08': '설 연휴', '2027-02-09': '대체공휴일',
+    '2027-03-01': '삼일절',
+    '2027-05-01': '노동절', '2027-05-03': '대체공휴일',
+    '2027-05-05': '어린이날',
+    '2027-05-13': '부처님오신날',
+    '2027-06-06': '현충일',
+    '2027-07-17': '제헌절', '2027-07-19': '대체공휴일',
+    '2027-08-15': '광복절', '2027-08-16': '대체공휴일',
+    '2027-09-14': '추석 연휴', '2027-09-15': '추석', '2027-09-16': '추석 연휴',
+    '2027-10-03': '개천절', '2027-10-04': '대체공휴일',
+    '2027-10-09': '한글날', '2027-10-11': '대체공휴일',
+    '2027-12-25': '성탄절', '2027-12-27': '대체공휴일',
+  };
+
+  function renderCalendar(entries, dayNotes, branch, cfg) {
+    const curBranch = branch || getSettings().branch;
+    const settingsCfg = cfg || getSettings();
+    const milestones = [];
+    if (settingsCfg.enlist) milestones.push({ id: 'ms_enlist', date: settingsCfg.enlist, title: '입대일' });
+    if (settingsCfg.discharge) milestones.push({ id: 'ms_discharge', date: settingsCfg.discharge, title: '전역일' });
+    document.getElementById('calTitle').textContent = `${calYear}년 ${calMonth + 1}월`;
+    const first = new Date(calYear, calMonth, 1);
+    const startWeekday = first.getDay();
+    const lastDate = new Date(calYear, calMonth + 1, 0).getDate();
+    const now = new Date();
+    const todayIso = isoOf(now.getFullYear(), now.getMonth(), now.getDate());
+    const entryById = Object.fromEntries(entries.map(e => [e.id, e]));
+    const noteById = Object.fromEntries((dayNotes || []).map(n => [n.id, n]));
+
+    const weekCount = Math.ceil((startWeekday + lastDate) / 7);
+    const weeksHtml = [];
+
+    for (let w = 0; w < weekCount; w++) {
+      const days = [];
+      let weekStartIso = null;
+      let weekEndIso = null;
+      for (let c = 0; c < 7; c++) {
+        const dNum = w * 7 + c - startWeekday + 1;
+        if (dNum < 1 || dNum > lastDate) {
+          days.push({ empty: true, col: c });
+        } else {
+          const iso = isoOf(calYear, calMonth, dNum);
+          if (!weekStartIso) weekStartIso = iso;
+          weekEndIso = iso;
+          days.push({ empty: false, dNum, iso, col: c });
+        }
+      }
+
+      const dayRowHtml = days.map(day => {
+        if (day.empty) return '<div class="cal-cell empty"></div>';
+        const holName = KR_HOLIDAYS[day.iso];
+        const cls = ['cal-cell'];
+        if (day.iso === todayIso) cls.push('today');
+        if (day.col === 0) cls.push('sun');
+        if (day.col === 6) cls.push('sat');
+        if (holName) cls.push('holiday');
+        return `<button type="button" class="${cls.join(' ')}" data-date="${day.iso}"${holName ? ` title="${holName}"` : ''}>
+          <span class="cal-num">${day.dNum}</span>
+          ${holName ? `<span class="cal-hol-name">${holName === '대체공휴일' ? '대체' : (holName === '부처님오신날' ? '석탄일' : holName.replace(' 연휴', ''))}</span>` : ''}
+        </button>`;
+      }).join('');
+
+      // Find entries & day notes overlapping this week
+      const segs = [];
+      if (weekStartIso && weekEndIso) {
+        entries.forEach(it => {
+          const s = it.start;
+          const e = it.end || it.start;
+          if (!s || !e || e < weekStartIso || s > weekEndIso) return;
+          const segStartIso = s > weekStartIso ? s : weekStartIso;
+          const segEndIso = e < weekEndIso ? e : weekEndIso;
+          const startDay = days.find(d => !d.empty && d.iso === segStartIso);
+          const endDay = days.find(d => !d.empty && d.iso === segEndIso);
+          if (!startDay || !endDay) return;
+          segs.push({
+            id: it.id,
+            source: 'entry',
+            title: it.tentative ? `[예정] ${it.title}` : it.title,
+            kind: isLeaveLike(it, curBranch) ? 'leave' : 'out',
+            tentative: !!it.tentative,
+            colStart: startDay.col + 1,
+            span: endDay.col - startDay.col + 1,
+            isStart: s >= weekStartIso,
+            isEnd: e <= weekEndIso,
+          });
+        });
+        (dayNotes || []).forEach(n => {
+          if (n.date < weekStartIso || n.date > weekEndIso) return;
+          const day = days.find(d => !d.empty && d.iso === n.date);
+          if (!day) return;
+          segs.push({
+            id: n.id,
+            source: 'note',
+            title: n.title,
+            kind: n.kind === 'clinic' ? 'clinic' : 'combat',
+            colStart: day.col + 1,
+            span: 1,
+            isStart: true,
+            isEnd: true,
+          });
+        });
+        milestones.forEach(ms => {
+          if (ms.date < weekStartIso || ms.date > weekEndIso) return;
+          const day = days.find(d => !d.empty && d.iso === ms.date);
+          if (!day) return;
+          segs.push({
+            id: ms.id,
+            source: 'milestone',
+            title: ms.title,
+            kind: 'milestone',
+            colStart: day.col + 1,
+            span: 1,
+            isStart: true,
+            isEnd: true,
+          });
+        });
+      }
+
+      // Pack into non-overlapping lanes
+      segs.sort((a, b) => a.colStart - b.colStart || b.span - a.span);
+      const lanes = [];
+      segs.forEach(seg => {
+        let placed = false;
+        for (const lane of lanes) {
+          if (lane.every(x => seg.colStart >= x.colStart + x.span || seg.colStart + seg.span <= x.colStart)) {
+            lane.push(seg);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) lanes.push([seg]);
+      });
+
+      const lanesHtml = lanes.map(lane => {
+        const bars = lane.map(seg => {
+          const cls = ['cal-bar', seg.kind];
+          if (seg.tentative) cls.push('tentative');
+          if (seg.isStart) cls.push('round-l');
+          if (seg.isEnd) cls.push('round-r');
+          const attr = seg.source === 'note'
+            ? `data-nid="${escapeHtml(seg.id)}"`
+            : (seg.source === 'milestone' ? `data-ms="${escapeHtml(seg.id)}"` : `data-eid="${escapeHtml(seg.id)}"`);
+          return `<button type="button" class="${cls.join(' ')}" ${attr} style="grid-column:${seg.colStart} / span ${seg.span}" title="${escapeHtml(seg.title)}">${escapeHtml(seg.title)}</button>`;
+        }).join('');
+        return `<div class="cal-lane">${bars}</div>`;
+      }).join('');
+
+      weeksHtml.push(`<div class="cal-week">
+        <div class="cal-day-row">${dayRowHtml}</div>
+        ${lanesHtml ? `<div class="cal-lanes">${lanesHtml}</div>` : ''}
+      </div>`);
+    }
+
+    const grid = document.getElementById('calGrid');
+    grid.innerHTML = weeksHtml.join('');
+
+    // Short tap -> Add Entry, Long press (450ms) -> Quick Day Note
+    grid.querySelectorAll('.cal-cell[data-date]').forEach(btn => {
+      let pressTimer = null;
+      let longPressed = false;
+      let startX = 0, startY = 0;
+
+      btn.addEventListener('contextmenu', e => e.preventDefault());
+      btn.addEventListener('pointerdown', e => {
+        longPressed = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        btn.classList.add('pressing');
+        pressTimer = setTimeout(() => {
+          longPressed = true;
+          btn.classList.remove('pressing');
+          if (navigator.vibrate) try { navigator.vibrate(15); } catch {}
+          openDayNoteModal(null, btn.dataset.date);
+        }, 450);
+      });
+      const cancelPress = () => {
+        if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+        btn.classList.remove('pressing');
+      };
+      btn.addEventListener('pointermove', e => {
+        if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) {
+          cancelPress();
+        }
+      });
+      btn.addEventListener('pointerup', cancelPress);
+      btn.addEventListener('pointercancel', cancelPress);
+      btn.addEventListener('click', () => {
+        if (longPressed) { longPressed = false; return; }
+        openEntryModal(null, btn.dataset.date);
+      });
+    });
+
+    grid.querySelectorAll('.cal-bar[data-eid]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const it = entryById[btn.dataset.eid];
+        if (it) openEntryModal(it);
+      });
+    });
+    grid.querySelectorAll('.cal-bar[data-nid]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const n = noteById[btn.dataset.nid];
+        if (n) openDayNoteModal(n, n.date);
+      });
+    });
+    grid.querySelectorAll('.cal-bar[data-ms]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        openSettingsModal();
+      });
+    });
+
+    // Also render this month's trip & day-note list below calendar
+    const mStart = isoOf(calYear, calMonth, 1);
+    const mEnd = isoOf(calYear, calMonth, lastDate);
+    document.getElementById('calMonthListTitle').textContent = `${calMonth + 1}월 출타·일정`;
+    const combined = [
+      ...milestones.filter(ms => ms.date >= mStart && ms.date <= mEnd)
+        .map(ms => ({ sort: ms.date, source: 'milestone', obj: ms })),
+      ...entries.filter(it => it.start && (it.end || it.start) >= mStart && it.start <= mEnd)
+        .map(it => ({ sort: it.start, source: 'entry', obj: it })),
+      ...(dayNotes || []).filter(n => n.date >= mStart && n.date <= mEnd)
+        .map(n => ({ sort: n.date, source: 'note', obj: n })),
+    ].sort((a, b) => a.sort.localeCompare(b.sort));
+
+    const mList = document.getElementById('calMonthList');
+    if (!combined.length) {
+      mList.innerHTML = `<div class="empty">${calMonth + 1}월엔 아직 기록된 일정이 없어요.<br>날짜를 꾹 누르면 전투휴무를 바로 넣을 수 있어요.</div>`;
+    } else {
+      mList.innerHTML = combined.map(row => {
+        if (row.source === 'milestone') {
+          const ms = row.obj;
+          return `<button type="button" class="row" data-mms="${escapeHtml(ms.id)}">
+            <div class="row-main">
+              <p class="row-title">${escapeHtml(ms.title)}</p>
+              <p class="row-meta">${fmtShort(ms.date)} · ${getBranchInfo(curBranch).label} · 탭해서 수정</p>
+            </div>
+            <div class="row-side"><span class="tag tag-gray">기념</span></div>
+          </button>`;
+        } else if (row.source === 'entry') {
+          const it = row.obj;
+          const badgeCls = it.tentative ? 'tag-amber' : (isLeaveLike(it, curBranch) ? 'tag-red' : 'tag-blue');
+          const badgeTxt = it.tentative ? '예정' : (it.kind === 'leave' ? '휴가' : (it.kind === 'overnight' ? '외박' : '외출'));
+          return `<button type="button" class="row" data-mid="${escapeHtml(it.id)}">
+            <div class="row-main">
+              <p class="row-title">${escapeHtml(it.title)}</p>
+              <p class="row-meta">${fmtShort(it.start)}${it.end && it.end !== it.start ? ' ~ ' + fmtShort(it.end) : ''}${it.memo ? ' · ' + escapeHtml(it.memo) : ''}</p>
+            </div>
+            <div class="row-side"><span class="tag ${badgeCls}">${badgeTxt}</span></div>
+          </button>`;
+        } else {
+          const n = row.obj;
+          const badgeCls = n.kind === 'clinic' ? 'tag-clinic' : 'tag-combat';
+          const badgeTxt = n.kind === 'clinic' ? '외진' : '일정';
+          return `<button type="button" class="row" data-mnid="${escapeHtml(n.id)}">
+            <div class="row-main">
+              <p class="row-title">${escapeHtml(n.title)}</p>
+              <p class="row-meta">${fmtShort(n.date)}${n.memo ? ' · ' + escapeHtml(n.memo) : ''}</p>
+            </div>
+            <div class="row-side"><span class="tag ${badgeCls}">${n.kind === 'clinic' ? '외진' : (n.title === '전투휴무' ? '전투휴무' : badgeTxt)}</span></div>
+          </button>`;
+        }
+      }).join('');
+      mList.querySelectorAll('.row[data-mid]').forEach(r => {
+        r.addEventListener('click', () => {
+          const it = entryById[r.dataset.mid];
+          if (it) openEntryModal(it);
+        });
+      });
+      mList.querySelectorAll('.row[data-mnid]').forEach(r => {
+        r.addEventListener('click', () => {
+          const n = noteById[r.dataset.mnid];
+          if (n) openDayNoteModal(n, n.date);
+        });
+      });
+      mList.querySelectorAll('.row[data-mms]').forEach(r => {
+        r.addEventListener('click', () => openSettingsModal());
+      });
+    }
+  }
+
+  function render() {
+    const cfg = getSettings();
+    const bInfo = getBranchInfo(cfg.branch);
+    const tickets = getTickets();
+    const entries = getEntries();
+    const dayNotes = getDayNotes();
+    const ticketById = Object.fromEntries(tickets.map(t => [t.id, t]));
+    const usedMap = usedTicketMap(entries, cfg.branch);
+    const now = todayMid();
+
+    const enlistD = parseDate(cfg.enlist);
+    const dischD = parseDate(cfg.discharge);
+    if (enlistD && dischD && dischD > enlistD) {
+      const total = diffDays(enlistD, dischD);
+      const passed = Math.max(0, Math.min(total, diffDays(enlistD, now)));
+      const remain = Math.max(0, diffDays(now, dischD));
+      const pct = Math.min(100, Math.max(0, (passed / total) * 100));
+      document.getElementById('heroDday').innerHTML = remain > 0
+        ? `D-${remain}<span class="unit">남음</span>`
+        : `전역!<span class="unit">수고하셨어요</span>`;
+      document.getElementById('heroDates').textContent =
+        `${bInfo.label} · 입대 ${fmtDate(cfg.enlist)} · 전역 예정 ${fmtDate(cfg.discharge)}`;
+      document.getElementById('heroPct').textContent = `복무율 ${pct.toFixed(1)}%`;
+      document.getElementById('heroBar').style.width = `${pct.toFixed(1)}%`;
+    }
+
+    let usedAnnual = 0, usedLegacyR = 0, usedLegacyC = 0, outCount = 0;
+    entries.forEach(it => {
+      if (it.tentative) return;
+      if (isLeaveLike(it, cfg.branch)) {
+        usedAnnual += Number(it.annual) || 0;
+        usedLegacyR += Number(it.reward) || 0;
+        usedLegacyC += Number(it.comp) || 0;
+      } else {
+        outCount += 1;
+      }
+    });
+
+    const hasRewardTickets = tickets.some(t => t.type === 'reward');
+    const hasComfortTickets = tickets.some(t => t.type === 'comfort');
+    const hasCompOnlyTickets = tickets.some(t => t.type === 'comp');
+    const hasAnyComfortOrComp = hasComfortTickets || hasCompOnlyTickets;
+
+    const unusedRewardTickets = tickets.filter(t => t.type === 'reward' && !usedMap[t.id]);
+    const unusedComfortTickets = tickets.filter(t => t.type === 'comfort' && !usedMap[t.id]);
+    const unusedCompOnlyTickets = tickets.filter(t => t.type === 'comp' && !usedMap[t.id]);
+
+    const unusedRewardDays = unusedRewardTickets.reduce((s, t) => s + (Number(t.days) || 0), 0);
+    const unusedComfortDays = unusedComfortTickets.reduce((s, t) => s + (Number(t.days) || 0), 0);
+    const unusedCompOnlyDays = unusedCompOnlyTickets.reduce((s, t) => s + (Number(t.days) || 0), 0);
+
+    const allRewardDays = tickets.filter(t => t.type === 'reward').reduce((s, t) => s + (Number(t.days) || 0), 0);
+    const allComfortDays = tickets.filter(t => t.type === 'comfort').reduce((s, t) => s + (Number(t.days) || 0), 0);
+    const allCompOnlyDays = tickets.filter(t => t.type === 'comp').reduce((s, t) => s + (Number(t.days) || 0), 0);
+
+    const totalGrantAll = cfg.grantAnnual
+      + (hasRewardTickets ? allRewardDays : cfg.grantReward)
+      + allComfortDays
+      + (hasAnyComfortOrComp ? allCompOnlyDays : cfg.grantComp);
+
+    const remAnnual = Math.max(0, cfg.grantAnnual - usedAnnual);
+    const remReward = hasRewardTickets ? unusedRewardDays : Math.max(0, cfg.grantReward - usedLegacyR);
+    const remComfort = unusedComfortDays;
+    const remCompOnly = hasAnyComfortOrComp ? unusedCompOnlyDays : Math.max(0, cfg.grantComp - usedLegacyC);
+    const totalRem = remAnnual + remReward + remComfort + remCompOnly;
+
+    document.getElementById('heroTotalRemain').textContent = `남은 휴가 ${totalRem}일 · 총 ${totalGrantAll}일`;
+    document.getElementById('statTotalGrant').innerHTML = `${totalGrantAll}<span class="u">일</span>`;
+    document.getElementById('statTotalLeave').innerHTML = `${totalRem}<span class="u">일</span>`;
+
+    // Tiny remaining workdays line: exclude weekends, statutory holidays, combat rest, and ACTUAL scheduled leave dates (confirmed + tentative)
+    if (dischD && dischD > now) {
+      const combatSet = new Set(dayNotes.filter(n => n.kind !== 'clinic').map(n => n.date));
+      const leaveDateSet = new Set();
+      entries.forEach(it => {
+        if (!isLeaveLike(it, cfg.branch)) return;
+        const s = parseDate(it.start);
+        const e = parseDate(it.end || it.start);
+        if (!s || !e || e < s) return;
+        const d = new Date(s.getFullYear(), s.getMonth(), s.getDate());
+        while (d <= e) {
+          leaveDateSet.add(isoOf(d.getFullYear(), d.getMonth(), d.getDate()));
+          d.setDate(d.getDate() + 1);
+        }
+      });
+      let workLeft = 0;
+      let leaveExcluded = 0;
+      const cur = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      while (cur < dischD) {
+        const dow = cur.getDay();
+        if (dow !== 0 && dow !== 6) {
+          const iso = isoOf(cur.getFullYear(), cur.getMonth(), cur.getDate());
+          if (!KR_HOLIDAYS[iso] && !combatSet.has(iso)) {
+            if (leaveDateSet.has(iso)) leaveExcluded += 1;
+            else workLeft += 1;
+          }
+        }
+        cur.setDate(cur.getDate() + 1);
+      }
+      document.getElementById('heroWorkTiny').textContent = leaveExcluded > 0
+        ? `남은 일과일 ${workLeft}일 (등록 휴가 ${leaveExcluded}일·주말·공휴일·전투휴무 제외)`
+        : `남은 일과일 ${workLeft}일 (주말·공휴일·전투휴무 제외)`;
+    } else {
+      document.getElementById('heroWorkTiny').textContent = '';
+    }
+
+    document.getElementById('statAnnual').innerHTML = `${remAnnual}<span class="u">일</span>`;
+    document.getElementById('statReward').innerHTML = `${remReward}<span class="u">일</span>`;
+    document.getElementById('statComfort').innerHTML = `${remComfort}<span class="u">일</span>`;
+    document.getElementById('statComp').innerHTML = `${remCompOnly}<span class="u">일</span>`;
+
+    // Rank timeline & hobong
+    const rankInfo = calcRankTimeline(cfg.enlist, cfg.earlyCpl, cfg.earlySgt, now);
+    if (rankInfo) {
+      document.getElementById('heroRankPill').textContent = `${bInfo.label} · ${rankInfo.curRank} ${rankInfo.hobong}호봉`;
+      const eParts = [];
+      if (rankInfo.earlyCpl > 0) eParts.push(`상병 -${rankInfo.earlyCpl}개월`);
+      if (rankInfo.earlySgt > 0) eParts.push(`병장 -${rankInfo.earlySgt}개월`);
+      document.getElementById('rankHeaderNote').textContent = eParts.length
+        ? `조기진급 (${eParts.join(' · ')})`
+        : '정기 진급 기준';
+      document.getElementById('rankTimeline').innerHTML = rankInfo.steps.map((st, idx) => {
+        const cls = ['rank-step'];
+        if (idx < rankInfo.curIdx) cls.push('done');
+        else if (idx === rankInfo.curIdx) cls.push('current');
+        const tag = idx === rankInfo.curIdx ? `${rankInfo.hobong}호봉` : (idx < rankInfo.curIdx ? '완료' : '예정');
+        return `<div class="${cls.join(' ')}">
+          <span class="rank-step-name">${st.name}</span>
+          <span class="rank-step-date">${idx === 0 ? fmtYMDShort(st.date) : fmtYM(st.date) + '.01'}</span>
+          <span class="rank-step-tag">${tag}</span>
+        </div>`;
+      }).join('');
+      const metaEl = document.getElementById('rankMetaBar');
+      if (rankInfo.nextStep) {
+        metaEl.innerHTML = `<span>현재 <strong>${rankInfo.curRank} ${rankInfo.hobong}호봉</strong></span><span><strong>${rankInfo.nextStep.name}</strong> 진급까지 D-${rankInfo.daysToNext}</span>`;
+      } else {
+        metaEl.innerHTML = `<span>현재 <strong>${rankInfo.curRank} ${rankInfo.hobong}호봉</strong></span><span>최고 계급 달성! 전역만 남았어요</span>`;
+      }
+    }
+
+    renderCalendar(entries, dayNotes, cfg.branch, cfg);
+
+    // Ticket box
+    document.querySelectorAll('#ticketFilterRow .filter-chip').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tfilter === activeTicketFilter);
+    });
+    const shownTickets = tickets.filter(t => {
+      const info = usedMap[t.id];
+      const st = info ? info.state : 'unused';
+      if (activeTicketFilter === 'unused') return st === 'unused';
+      if (activeTicketFilter === 'reserved') return st === 'reserved';
+      if (activeTicketFilter === 'used') return st === 'used';
+      return true;
+    });
+
+    const tContainer = document.getElementById('ticketContainer');
+    if (!tickets.length) {
+      const legacyMsg = (cfg.grantReward > 0 || cfg.grantComp > 0)
+        ? `이전에 적어 둔 합계(포상 ${cfg.grantReward}일 · 위로·보상 ${cfg.grantComp}일)는 유지돼 있어요.<br>위 <strong>+ 티켓</strong>으로 <strong>2일 · 3일 · 1일</strong> 묶음씩 넣어 두면 출타 때 골라 붙일 수 있어요!`
+        : `아직 등록된 티켓이 없어요.<br>위 <strong>+ 티켓</strong> 버튼으로 포상·위로·보상휴가를 1장씩 등록해 보세요.`;
+      tContainer.innerHTML = `<div class="hint-banner">${legacyMsg}</div>`;
+    } else if (!shownTickets.length) {
+      const emptyMsg = activeTicketFilter === 'unused'
+        ? '남은 미사용 티켓이 없어요.'
+        : (activeTicketFilter === 'reserved' ? '가등록에 예약된 티켓이 없어요.' : '사용된 티켓이 아직 없어요.');
+      tContainer.innerHTML = `<div class="empty">${emptyMsg}</div>`;
+    } else {
+      tContainer.innerHTML = `<div class="ticket-grid">${shownTickets.map(t => {
+        const info = usedMap[t.id];
+        const cls = info ? (info.state === 'reserved' ? 'reserved' : 'used') : '';
+        const metaTxt = !info
+          ? (t.memo ? escapeHtml(t.memo) : '미사용 · 탭해서 수정')
+          : (info.state === 'reserved'
+              ? `${escapeHtml(info.entry.title)}에 가등록됨`
+              : `${escapeHtml(info.entry.title)}에 사용됨`);
+        return `<button type="button" class="ticket-card ${cls}" data-tid="${escapeHtml(t.id)}">
+          <div class="ticket-top">
+            <span class="tag ${TYPE_TAG[t.type] || 'tag-green'}">${TYPE_LABEL[t.type] || '포상'}</span>
+            <span class="ticket-days">${Number(t.days) || 0}일</span>
+          </div>
+          <div class="ticket-name">${escapeHtml(t.name)}</div>
+          <div class="ticket-meta">${metaTxt}</div>
+        </button>`;
+      }).join('')}</div>`;
+      tContainer.querySelectorAll('.ticket-card').forEach(el => {
+        el.addEventListener('click', () => {
+          const t = ticketById[el.dataset.tid];
+          if (t) openTicketModal(t);
+        });
+      });
+    }
+
+    const totalUnusedCnt = tickets.filter(t => !usedMap[t.id]).length;
+    const totalReservedCnt = tickets.filter(t => usedMap[t.id] && usedMap[t.id].state === 'reserved').length;
+    document.getElementById('ticketSummary').textContent = tickets.length
+      ? `총 ${tickets.length}장 중 ${totalUnusedCnt}장 미사용${totalReservedCnt ? ` · ${totalReservedCnt}장 가등록` : ''}`
+      : '정해진 일수 묶음으로 등록해 두고 출타 때 골라 쓰세요';
+
+    // Entries
+    document.querySelectorAll('#filterRow .filter-chip').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.filter === activeFilter);
+    });
+    const filtered = entries.filter(it => {
+      if (activeFilter === 'leave') return it.kind === 'leave';
+      if (activeFilter === 'overnight') return it.kind === 'overnight';
+      if (activeFilter === 'outing') return it.kind === 'outing';
+      if (activeFilter === 'out') return it.kind !== 'leave';
+      return true;
+    });
+    const listEl = document.getElementById('entryList');
+    if (!filtered.length) {
+      listEl.innerHTML = '<div class="empty">아직 기록된 출타가 없어요.<br>위 <strong>추가</strong> 버튼을 눌러 넣어 보세요.</div>';
+      return;
+    }
+    listEl.innerHTML = filtered.map(it => {
+      const badge = it.tentative ? { cls: 'tag-amber', text: '예정' } : tmoBadgeFor(it, ticketById, cfg.branch);
+      const sd = spanDays(it.start, it.end);
+      let daysLabel = `${sd}일`;
+      const detailParts = [];
+      if (isLeaveLike(it, cfg.branch)) {
+        const b = calcEntryBreakdown(it, ticketById);
+        daysLabel = b.total > 0 ? `${b.total}일` : (it.kind === 'overnight' ? `${Math.max(1, sd - 1)}박 ${sd}일` : `${sd}일`);
+        if (b.annual) detailParts.push(`연가 ${b.annual}`);
+        b.picked.forEach(t => detailParts.push(`${TYPE_LABEL[t.type] || '포상'} ${t.name}(${t.days}일)`));
+        if (!b.picked.length && it.reward) detailParts.push(`포상 ${it.reward}`);
+        if (!b.picked.length && it.comp) detailParts.push(`위로·보상 ${it.comp}`);
+      } else if (it.kind === 'overnight') {
+        daysLabel = `${Math.max(1, sd - 1)}박 ${sd}일`;
+      } else {
+        daysLabel = '당일';
+      }
+      if (it.memo) detailParts.push(it.memo);
+
+      return `<button type="button" class="row" data-id="${escapeHtml(it.id)}">
+        <div class="row-main">
+          <p class="row-title">${escapeHtml(it.title)}</p>
+          <p class="row-meta">${fmtShort(it.start)}${it.end && it.end !== it.start ? ' ~ ' + fmtShort(it.end) : ''}${detailParts.length ? ' · ' + escapeHtml(detailParts.join(' + ')) : ''}</p>
+        </div>
+        <div class="row-side">
+          <span class="row-days">${daysLabel}</span>
+          <span class="tag ${badge.cls}">${badge.text}</span>
+        </div>
+      </button>`;
+    }).join('');
+    listEl.querySelectorAll('.row').forEach(row => {
+      row.addEventListener('click', () => {
+        const item = entries.find(e => e.id === row.dataset.id);
+        if (item) openEntryModal(item);
+      });
+    });
+  }
+
+  // TMO quick check
+  const TMO_COPY = {
+    reward_only: { cls: 'ok', text: '왕복 무료(후급) 대상이에요! 탑승 전에 꼭 TMO 들러서 처리하세요. 특실은 차액(서울~부산 KTX 기준 23,900원) 본인 부담이에요.' },
+    has_annual: { cls: 'no', text: '연가가 하루라도 끼면 TMO 무료 이용이 안 돼요. 코레일톡 장병 10% 할인으로 직접 예매하세요!' },
+    stay_out: { cls: 'warn', text: '일반 외박·외출은 보통 TMO 후급 대상이 아니에요. 이동할 땐 장병 할인 또는 일반 예매를 이용하세요.' }
+  };
+  document.getElementById('tmoChips').addEventListener('click', e => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    document.querySelectorAll('#tmoChips .chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    const info = TMO_COPY[btn.dataset.tmo];
+    const el = document.getElementById('tmoResult');
+    el.className = 'tmo-result ' + info.cls;
+    el.textContent = info.text;
+  });
+
+  // Filters & Stat tiles
+  document.getElementById('ticketFilterRow').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-chip');
+    if (!btn) return;
+    activeTicketFilter = btn.dataset.tfilter;
+    sessionStorage.setItem('tfilter', activeTicketFilter);
+    render();
+  });
+  document.getElementById('filterRow').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-chip');
+    if (!btn) return;
+    activeFilter = btn.dataset.filter;
+    sessionStorage.setItem('filter', activeFilter);
+    render();
+  });
+  document.getElementById('statsGrid').addEventListener('click', e => {
+    const tile = e.target.closest('.mini-stat');
+    if (!tile) return;
+    if (tile.dataset.edit === 'grant') openSettingsModal();
+    else if (tile.dataset.edit === 'ticket-reward') openTicketModal(null, 'reward');
+    else if (tile.dataset.edit === 'ticket-comfort') openTicketModal(null, 'comfort');
+    else if (tile.dataset.edit === 'ticket-comp') openTicketModal(null, 'comp');
+  });
+
+  // Ticket Modal
+  const ticketModal = document.getElementById('ticketModal');
+  function syncTicketTypeUI() {
+    document.querySelectorAll('#tTypeRow .chip').forEach(c => {
+      c.classList.toggle('active', c.dataset.ttype === currentTicketType);
+    });
+  }
+  function syncTicketDayChips(val) {
+    document.querySelectorAll('#tDayChips .chip').forEach(c => {
+      c.classList.toggle('active', Number(c.dataset.tdays) === Number(val));
+    });
+  }
+  function openTicketModal(ticket, presetType) {
+    document.getElementById('ticketModalTitle').textContent = ticket ? '휴가 티켓 수정' : '휴가 티켓 등록';
+    document.getElementById('tId').value = ticket ? ticket.id : '';
+    currentTicketType = ticket ? ticket.type : (presetType || 'reward');
+    document.getElementById('tName').value = ticket ? ticket.name : '';
+    document.getElementById('tDays').value = ticket ? ticket.days : 2;
+    document.getElementById('tMemo').value = ticket ? (ticket.memo || '') : '';
+    document.getElementById('deleteTicketBtn').style.display = ticket ? 'inline-block' : 'none';
+    syncTicketTypeUI();
+    syncTicketDayChips(ticket ? ticket.days : 2);
+    ticketModal.classList.add('open');
+  }
+  document.querySelectorAll('.quick-ticket-btn').forEach(btn => {
+    btn.addEventListener('click', () => openTicketModal(null, btn.dataset.qtype));
+  });
+  document.getElementById('calPrevBtn').addEventListener('click', () => {
+    calMonth -= 1;
+    if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+    sessionStorage.setItem('calY', calYear);
+    sessionStorage.setItem('calM', calMonth);
+    render();
+  });
+  document.getElementById('calNextBtn').addEventListener('click', () => {
+    calMonth += 1;
+    if (calMonth > 11) { calMonth = 0; calYear += 1; }
+    sessionStorage.setItem('calY', calYear);
+    sessionStorage.setItem('calM', calMonth);
+    render();
+  });
+  document.getElementById('calTodayBtn').addEventListener('click', () => {
+    const n = new Date();
+    calYear = n.getFullYear();
+    calMonth = n.getMonth();
+    sessionStorage.setItem('calY', calYear);
+    sessionStorage.setItem('calM', calMonth);
+    render();
+  });
+  document.getElementById('closeTicketModal').addEventListener('click', () => ticketModal.classList.remove('open'));
+  ticketModal.addEventListener('click', e => { if (e.target === ticketModal) ticketModal.classList.remove('open'); });
+  document.getElementById('tTypeRow').addEventListener('click', e => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    currentTicketType = btn.dataset.ttype;
+    syncTicketTypeUI();
+  });
+  document.getElementById('tDayChips').addEventListener('click', e => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    document.getElementById('tDays').value = btn.dataset.tdays;
+    syncTicketDayChips(btn.dataset.tdays);
+  });
+  document.getElementById('tDays').addEventListener('input', e => syncTicketDayChips(e.target.value));
+  document.getElementById('ticketForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const id = document.getElementById('tId').value || ('t_' + Date.now());
+    const obj = {
+      id,
+      type: currentTicketType,
+      name: document.getElementById('tName').value.trim(),
+      days: Math.max(1, Number(document.getElementById('tDays').value) || 1),
+      memo: document.getElementById('tMemo').value.trim(),
+    };
+    lsSet('ticket_' + id, JSON.stringify(obj));
+    ticketModal.classList.remove('open');
+    render();
+  });
+  document.getElementById('deleteTicketBtn').addEventListener('click', () => {
+    const id = document.getElementById('tId').value;
+    if (!id) return;
+    lsRemove('ticket_' + id);
+    // detach from any entry
+    getEntries().forEach(it => {
+      if (Array.isArray(it.ticketIds) && it.ticketIds.includes(id)) {
+        it.ticketIds = it.ticketIds.filter(tid => tid !== id);
+        lsSet('item_' + it.id, JSON.stringify(it));
+      }
+    });
+    ticketModal.classList.remove('open');
+    render();
+  });
+
+  // Entry Modal
+  const entryModal = document.getElementById('entryModal');
+  function renderTicketPicker(editingEntryId) {
+    const tickets = getTickets();
+    const usedMap = usedTicketMap(getEntries());
+    const available = tickets.filter(t => {
+      const info = usedMap[t.id];
+      return !info || info.entry.id === editingEntryId || selectedTicketIds.includes(t.id);
+    });
+    const el = document.getElementById('fTicketPicker');
+    if (!available.length) {
+      el.innerHTML = `<span class="card-note">${tickets.length ? '미사용 티켓이 없어요.' : '먼저 위 티켓함에 포상·위로·보상 티켓을 등록해 두면 여기서 묶어 고를 수 있어요.'}</span>`;
+      return;
+    }
+    el.innerHTML = available.map(t => {
+      const sel = selectedTicketIds.includes(t.id);
+      return `<button type="button" class="pick-chip ${sel ? 'selected' : ''}" data-tid="${escapeHtml(t.id)}">
+        ${escapeHtml(TYPE_LABEL[t.type] || '포상')} · ${escapeHtml(t.name)} ${t.days}일
+      </button>`;
+    }).join('');
+    el.querySelectorAll('.pick-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tid = btn.dataset.tid;
+        if (selectedTicketIds.includes(tid)) selectedTicketIds = selectedTicketIds.filter(x => x !== tid);
+        else selectedTicketIds.push(tid);
+        renderTicketPicker(editingEntryId);
+        autoSyncEndDate();
+        updatePreview();
+      });
+    });
+  }
+  function addDaysIso(iso, delta) {
+    const d = parseDate(iso);
+    if (!d) return iso;
+    d.setDate(d.getDate() + delta);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function autoSyncEndDate() {
+    const start = document.getElementById('fStart').value;
+    if (!start) return;
+    const curBranch = getSettings().branch;
+    const bInfo = getBranchInfo(curBranch);
+    if (currentKind === 'outing') {
+      document.getElementById('fEnd').value = start;
+    } else if (currentKind === 'overnight' && !bInfo.overnightIsLeave) {
+      document.getElementById('fEnd').value = addDaysIso(start, 1);
+    } else {
+      const a = Number(document.getElementById('fAnnual').value) || 0;
+      const ticketById = Object.fromEntries(getTickets().map(t => [t.id, t]));
+      let tDays = 0;
+      selectedTicketIds.forEach(tid => { if (ticketById[tid]) tDays += Number(ticketById[tid].days) || 0; });
+      const legR = Number(document.getElementById('fReward').value) || 0;
+      const legC = Number(document.getElementById('fComp').value) || 0;
+      const total = a + tDays + legR + legC;
+      if (total >= 1) {
+        document.getElementById('fEnd').value = addDaysIso(start, total - 1);
+      } else if (currentKind === 'overnight') {
+        document.getElementById('fEnd').value = addDaysIso(start, 1);
+      }
+    }
+  }
+  function updateKindUI() {
+    const bInfo = getBranchInfo(getSettings().branch);
+    const showLeave = currentKind === 'leave' || (currentKind === 'overnight' && bInfo.overnightIsLeave);
+    document.querySelectorAll('#fKindRow .chip').forEach(c => {
+      c.classList.toggle('active', c.dataset.kind === currentKind);
+    });
+    document.getElementById('leaveBreakdown').style.display = showLeave ? 'block' : 'none';
+    autoSyncEndDate();
+    updatePreview();
+  }
+  function updatePreview() {
+    const start = document.getElementById('fStart').value;
+    const end = document.getElementById('fEnd').value;
+    const sd = spanDays(start, end);
+    const el = document.getElementById('fPreview');
+    const cfg = getSettings();
+    const bInfo = getBranchInfo(cfg.branch);
+    const editingId = document.getElementById('fId').value;
+    const treatAsLeave = currentKind === 'leave' || (currentKind === 'overnight' && bInfo.overnightIsLeave);
+    const hintEl = document.getElementById('fAnnualRemainHint');
+    if (treatAsLeave && hintEl) {
+      const entries = getEntries();
+      let usedConfirmed = 0, usedTentative = 0;
+      entries.forEach(it => {
+        if (it.id === editingId) return;
+        if (!isLeaveLike(it, cfg.branch)) return;
+        const ann = Number(it.annual) || 0;
+        if (it.tentative) usedTentative += ann;
+        else usedConfirmed += ann;
+      });
+      const inputAnn = Number(document.getElementById('fAnnual').value) || 0;
+      const remConfirmed = cfg.grantAnnual - usedConfirmed;
+      const remWithTent = cfg.grantAnnual - usedConfirmed - usedTentative - inputAnn;
+      const tentNote = usedTentative > 0 || (currentStatus === 'tentative' && inputAnn > 0) ? ' · 가등록 포함' : '';
+      hintEl.textContent = `남은 연가 ${Math.max(0, remWithTent)}일${tentNote}${usedTentative > 0 ? ` (확정 기준 ${Math.max(0, remConfirmed)}일)` : ''}`;
+      hintEl.style.color = remWithTent < 0 ? 'var(--red)' : 'var(--quiet)';
+      if (remWithTent < 0) hintEl.textContent = `연가 초과! (${Math.abs(remWithTent)}일 부족 · 가등록 포함 기준)`;
+    }
+    if (treatAsLeave) {
+      const a = Number(document.getElementById('fAnnual').value) || 0;
+      const ticketById = Object.fromEntries(getTickets().map(t => [t.id, t]));
+      let tDays = 0;
+      selectedTicketIds.forEach(tid => { if (ticketById[tid]) tDays += Number(ticketById[tid].days) || 0; });
+      const legR = Number(document.getElementById('fReward').value) || 0;
+      const legC = Number(document.getElementById('fComp').value) || 0;
+      const total = a + tDays + legR + legC;
+      const prefix = currentKind === 'overnight' ? `${bInfo.label} 외박(휴가 계산) · ` : '';
+      if (a > 0) el.textContent = `${prefix}합계 ${total}일 (연가 ${a} + 티켓/기타 ${tDays + legR + legC}) · 연가 포함이라 TMO 불가`;
+      else if (tDays + legR + legC > 0) el.textContent = `${prefix}합계 ${total}일 (티켓 ${selectedTicketIds.length}장 묶음) · TMO 무료 가능!`;
+      else el.textContent = sd > 0 ? `${prefix}기간 ${sd}일 · 연가 일수나 티켓을 선택하면 휴가일 계산에 반영돼요` : '시작일과 복귀일을 골라 주세요';
+    } else if (currentKind === 'overnight') {
+      el.textContent = sd >= 1 ? `외박 ${Math.max(1, sd - 1)}박 ${sd}일 · 위수지역 내(휴가일수 미포함)` : '시작일과 복귀일을 골라 주세요';
+    } else {
+      el.textContent = '당일 외출';
+    }
+  }
+  function syncStatusUI() {
+    document.querySelectorAll('#fStatusRow .chip').forEach(c => {
+      c.classList.toggle('active', c.dataset.status === currentStatus);
+    });
+    document.getElementById('fStatusHint').textContent = currentStatus === 'tentative'
+      ? '가등록 상태라 캘린더에 점선으로 표시되고 티켓·일수는 차감되지 않아요'
+      : '확정된 출타만 잔여 휴가·티켓에서 차감돼요';
+  }
+  function openEntryModal(item, presetDate) {
+    const today = new Date();
+    const iso = presetDate || `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    document.getElementById('entryModalTitle').textContent = item ? '출타 수정' : '출타 추가';
+    document.getElementById('fId').value = item ? item.id : '';
+    document.getElementById('fTitle').value = item ? item.title : '';
+    currentStatus = (item && item.tentative) ? 'tentative' : 'confirmed';
+    currentKind = item ? item.kind : 'leave';
+    document.getElementById('fStart').value = item ? item.start : iso;
+    document.getElementById('fEnd').value = item ? item.end : iso;
+    document.getElementById('fAnnual').value = item ? (item.annual || 0) : 0;
+    document.getElementById('fReward').value = item ? (item.reward || 0) : 0;
+    document.getElementById('fComp').value = item ? (item.comp || 0) : 0;
+    selectedTicketIds = (item && Array.isArray(item.ticketIds)) ? [...item.ticketIds] : [];
+    document.getElementById('legacyManualBox').style.display = (item && ((item.reward||0) > 0 || (item.comp||0) > 0)) ? 'block' : 'none';
+    document.getElementById('fMemo').value = item ? (item.memo || '') : '';
+    document.getElementById('deleteEntryBtn').style.display = item ? 'inline-block' : 'none';
+    syncStatusUI();
+    renderTicketPicker(item ? item.id : '');
+    updateKindUI();
+    entryModal.classList.add('open');
+  }
+  document.getElementById('fStatusRow').addEventListener('click', e => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    currentStatus = btn.dataset.status;
+    syncStatusUI();
+    updatePreview();
+  });
+  document.getElementById('openAddBtn').addEventListener('click', () => openEntryModal(null));
+  document.getElementById('closeEntryModal').addEventListener('click', () => entryModal.classList.remove('open'));
+  entryModal.addEventListener('click', e => { if (e.target === entryModal) entryModal.classList.remove('open'); });
+  document.getElementById('fKindRow').addEventListener('click', e => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    currentKind = btn.dataset.kind;
+    updateKindUI();
+  });
+  ['fStart','fAnnual','fReward','fComp'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      autoSyncEndDate();
+      updatePreview();
+    });
+  });
+  document.getElementById('fEnd').addEventListener('input', updatePreview);
+  document.getElementById('entryForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const id = document.getElementById('fId').value || ('e_' + Date.now());
+    const bInfo = getBranchInfo(getSettings().branch);
+    const saveAsLeave = currentKind === 'leave' || (currentKind === 'overnight' && bInfo.overnightIsLeave);
+    const obj = {
+      id,
+      title: document.getElementById('fTitle').value.trim(),
+      kind: currentKind,
+      tentative: currentStatus === 'tentative',
+      start: document.getElementById('fStart').value,
+      end: document.getElementById('fEnd').value,
+      annual: saveAsLeave ? (Number(document.getElementById('fAnnual').value) || 0) : 0,
+      reward: saveAsLeave ? (Number(document.getElementById('fReward').value) || 0) : 0,
+      comp: saveAsLeave ? (Number(document.getElementById('fComp').value) || 0) : 0,
+      ticketIds: saveAsLeave ? [...selectedTicketIds] : [],
+      memo: document.getElementById('fMemo').value.trim(),
+    };
+    if (obj.end < obj.start) obj.end = obj.start;
+    lsSet('item_' + id, JSON.stringify(obj));
+    entryModal.classList.remove('open');
+    render();
+  });
+  document.getElementById('deleteEntryBtn').addEventListener('click', () => {
+    const id = document.getElementById('fId').value;
+    if (!id) return;
+    if (id === SEED_ITEM.id) lsSet('deleted_' + SEED_ITEM.id, '1');
+    lsRemove('item_' + id);
+    entryModal.classList.remove('open');
+    render();
+  });
+
+  // Day Note Modal (전투휴무)
+  const dayNoteModal = document.getElementById('dayNoteModal');
+  function openDayNoteModal(note, presetDate) {
+    document.getElementById('dayNoteTitle').textContent = note ? '전투휴무 수정' : '전투휴무 등록';
+    document.getElementById('dnId').value = note ? note.id : '';
+    document.getElementById('dnDate').value = note ? note.date : (presetDate || '');
+    document.getElementById('dnTitle').value = note ? note.title : '전투휴무';
+    document.getElementById('dnMemo').value = note ? (note.memo || '') : '';
+    document.getElementById('deleteDayNoteBtn').style.display = note ? 'inline-block' : 'none';
+    dayNoteModal.classList.add('open');
+  }
+  document.getElementById('closeDayNoteModal').addEventListener('click', () => dayNoteModal.classList.remove('open'));
+  dayNoteModal.addEventListener('click', e => { if (e.target === dayNoteModal) dayNoteModal.classList.remove('open'); });
+  document.getElementById('dayNoteForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const id = document.getElementById('dnId').value || ('d_' + Date.now());
+    const obj = {
+      id,
+      date: document.getElementById('dnDate').value,
+      kind: 'combat',
+      title: document.getElementById('dnTitle').value.trim() || '전투휴무',
+      memo: document.getElementById('dnMemo').value.trim(),
+    };
+    lsSet('day_' + id, JSON.stringify(obj));
+    dayNoteModal.classList.remove('open');
+    render();
+  });
+  document.getElementById('deleteDayNoteBtn').addEventListener('click', () => {
+    const id = document.getElementById('dnId').value;
+    if (!id) return;
+    lsRemove('day_' + id);
+    dayNoteModal.classList.remove('open');
+    render();
+  });
+
+  // Settings Modal with branch-based auto discharge calc + separate early promotions
+  const settingsModal = document.getElementById('settingsModal');
+  let draftBranch = 'army';
+  let draftEarlyCpl = 0;
+  let draftEarlySgt = 0;
+  function syncSettingsBranchUI() {
+    const info = getBranchInfo(draftBranch);
+    document.querySelectorAll('#sBranchRow .chip').forEach(c => {
+      c.classList.toggle('active', c.dataset.branch === draftBranch);
+    });
+    document.getElementById('sBranchRule').textContent = info.rule;
+    document.getElementById('sAutoHint').textContent = `${info.label} ${info.months}개월 기준 자동 계산`;
+  }
+  function syncSettingsEarlyUI() {
+    document.querySelectorAll('#sEarlyCplRow .chip').forEach(c => {
+      c.classList.toggle('active', Number(c.dataset.ecpl) === draftEarlyCpl);
+    });
+    document.querySelectorAll('#sEarlySgtRow .chip').forEach(c => {
+      c.classList.toggle('active', Number(c.dataset.esgt) === draftEarlySgt);
+    });
+    const parts = [];
+    if (draftEarlyCpl > 0) parts.push(`상병 ${draftEarlyCpl}개월`);
+    if (draftEarlySgt > 0) parts.push(`병장 ${draftEarlySgt}개월`);
+    document.getElementById('sEarlyHint').textContent = parts.length
+      ? `조기진급 반영: ${parts.join(' · ')}`
+      : '정기 진급 기준(이병→일병→상병→병장) 적용 중';
+  }
+  function openSettingsModal() {
+    const cfg = getSettings();
+    draftBranch = cfg.branch;
+    draftEarlyCpl = cfg.earlyCpl;
+    draftEarlySgt = cfg.earlySgt;
+    document.getElementById('sEnlist').value = cfg.enlist;
+    document.getElementById('sDischarge').value = cfg.discharge;
+    document.getElementById('sGrantAnnual').value = cfg.grantAnnual;
+    document.getElementById('sLegacyNote').textContent = `포상 ${cfg.grantReward}일 · 위로·보상 ${cfg.grantComp}일`;
+    syncSettingsBranchUI();
+    syncSettingsEarlyUI();
+    settingsModal.classList.add('open');
+  }
+  document.getElementById('sBranchRow').addEventListener('click', e => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    draftBranch = btn.dataset.branch;
+    syncSettingsBranchUI();
+    const auto = calcDischargeByBranch(document.getElementById('sEnlist').value, draftBranch);
+    if (auto) {
+      document.getElementById('sDischarge').value = auto;
+      document.getElementById('sAutoHint').textContent = `자동 계산됨: ${auto.replaceAll('-','.')}`;
+    }
+  });
+  document.getElementById('sEarlyCplRow').addEventListener('click', e => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    draftEarlyCpl = Number(btn.dataset.ecpl) || 0;
+    syncSettingsEarlyUI();
+  });
+  document.getElementById('sEarlySgtRow').addEventListener('click', e => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    draftEarlySgt = Number(btn.dataset.esgt) || 0;
+    syncSettingsEarlyUI();
+  });
+  document.getElementById('sEnlist').addEventListener('input', e => {
+    const auto = calcDischargeByBranch(e.target.value, draftBranch);
+    if (auto) {
+      document.getElementById('sDischarge').value = auto;
+      document.getElementById('sAutoHint').textContent = `자동 계산됨: ${auto.replaceAll('-','.')}`;
+    }
+  });
+  document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+  document.getElementById('closeSettingsModal').addEventListener('click', () => settingsModal.classList.remove('open'));
+  settingsModal.addEventListener('click', e => { if (e.target === settingsModal) settingsModal.classList.remove('open'); });
+  document.getElementById('settingsForm').addEventListener('submit', e => {
+    e.preventDefault();
+    lsSet('cfg_branch', draftBranch);
+    lsSet('cfg_early_cpl', String(draftEarlyCpl));
+    lsSet('cfg_early_sgt', String(draftEarlySgt));
+    lsSet('cfg_enlist', document.getElementById('sEnlist').value);
+    lsSet('cfg_discharge', document.getElementById('sDischarge').value);
+    lsSet('grant_annual', document.getElementById('sGrantAnnual').value);
+    settingsModal.classList.remove('open');
+    render();
+  });
+
+  // Pager & segment tabs
+  const pager = document.getElementById('pager');
+  const segCal = document.getElementById('segCal');
+  const segHome = document.getElementById('segHome');
+  function syncSeg() {
+    const w = pager.clientWidth || 1;
+    const idx = Math.round(pager.scrollLeft / w);
+    segHome.classList.toggle('active', idx === 0);
+    segCal.classList.toggle('active', idx !== 0);
+    sessionStorage.setItem('pageIdx', String(idx));
+  }
+  function goToPage(idx, instant) {
+    const left = (pager.clientWidth || 0) * idx;
+    pager.scrollTo({ left, behavior: instant ? 'auto' : 'smooth' });
+    segHome.classList.toggle('active', idx === 0);
+    segCal.classList.toggle('active', idx !== 0);
+    sessionStorage.setItem('pageIdx', String(idx));
+  }
+  segHome.addEventListener('click', () => goToPage(0));
+  segCal.addEventListener('click', () => goToPage(1));
+  let _scrollT = null;
+  pager.addEventListener('scroll', () => {
+    clearTimeout(_scrollT);
+    _scrollT = setTimeout(syncSeg, 60);
+  }, { passive: true });
+  document.getElementById('openAddFromCalBtn').addEventListener('click', () => {
+    openEntryModal(null, isoOf(calYear, calMonth, 1));
+  });
+
+  render();
+  // Land on Home (index 0) by default, Calendar on the right (index 1)
+  const savedIdx = sessionStorage.getItem('pageIdx');
+  requestAnimationFrame(() => goToPage(savedIdx === '1' ? 1 : 0, true));
+})();
+</script>
+</body>
+</html>
