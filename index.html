@@ -1422,6 +1422,11 @@
         <button type="button" class="btn-primary" id="exportDataBtn" style="background:var(--fill);color:var(--text);font-size:13px;min-height:42px">백업 복사</button>
         <button type="button" class="btn-primary" id="toggleImportBtn" style="background:var(--fill);color:var(--text);font-size:13px;min-height:42px">백업 가져오기</button>
       </div>
+      <div class="two-col" style="margin-bottom:8px">
+        <button type="button" class="btn-primary" id="downloadBackupBtn" style="background:var(--fill);color:var(--text);font-size:13px;min-height:42px">파일로 저장</button>
+        <label class="btn-primary" for="importBackupFile" style="background:var(--accent);color:#fff;font-size:13px;min-height:42px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0">파일 불러오기</label>
+        <input type="file" id="importBackupFile" accept=".txt,.json,text/plain,application/json" style="display:none">
+      </div>
       <div id="backupBox" style="display:none;margin-top:8px">
         <textarea class="input" id="backupText" rows="4" style="font-size:12px;font-family:ui-monospace,monospace;min-height:92px" placeholder="백업 텍스트를 여기에 붙여 넣으세요"></textarea>
         <button type="button" class="btn-primary" id="applyImportBtn" style="width:100%;margin-top:8px;min-height:44px;font-size:14px">이 내용으로 불러오기</button>
@@ -2738,11 +2743,11 @@
     showBackupMsg('복사한 백업 텍스트를 붙여 넣고 불러오기를 누르세요.', false);
     backupMsg.style.color = 'var(--quiet)';
   });
-  document.getElementById('applyImportBtn').addEventListener('click', () => {
-    const raw = (backupText.value || '').trim();
-    if (!raw) { showBackupMsg('붙여 넣은 내용이 비어 있어요.', true); return; }
+  function applyBackupRaw(raw) {
+    const t = (raw || '').trim();
+    if (!t) { showBackupMsg('내용이 비어 있어요.', true); return; }
     let parsed = null;
-    try { parsed = JSON.parse(raw); } catch { showBackupMsg('백업 형식이 올바르지 않아요. 복사한 전체 텍스트를 붙여 넣어 주세요.', true); return; }
+    try { parsed = JSON.parse(t); } catch { showBackupMsg('백업 형식이 올바르지 않아요. 파일 전체를 다시 선택해 주세요.', true); return; }
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       showBackupMsg('올바른 백업 데이터가 아니에요.', true);
       return;
@@ -2750,7 +2755,7 @@
     let count = 0;
     Object.entries(parsed).forEach(([k, v]) => {
       if (k.startsWith('cfg_') || k.startsWith('grant_') || k.startsWith('item_') || k.startsWith('ticket_') || k.startsWith('day_') || k.startsWith('deleted_')) {
-        lsSet(k, String(v));
+        lsSet(k, typeof v === 'string' ? v : JSON.stringify(v));
         count += 1;
       }
     });
@@ -2758,6 +2763,33 @@
     showBackupMsg(`${count}개 항목을 성공적으로 불러왔어요!`);
     render();
     setTimeout(() => { settingsModal.classList.remove('open'); }, 900);
+  }
+  document.getElementById('applyImportBtn').addEventListener('click', () => {
+    applyBackupRaw(backupText.value);
+  });
+  document.getElementById('downloadBackupBtn').addEventListener('click', () => {
+    const json = JSON.stringify(collectBackupObj());
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'leave-tracker-backup.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showBackupMsg('백업 파일(leave-tracker-backup.txt)을 저장했어요.');
+  });
+  document.getElementById('importBackupFile').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      applyBackupRaw(String(reader.result || ''));
+      e.target.value = '';
+    };
+    reader.onerror = () => showBackupMsg('파일을 읽지 못했어요.', true);
+    reader.readAsText(file, 'utf-8');
   });
 
   // Pager & segment tabs
