@@ -1413,6 +1413,19 @@
         <button type="submit" class="btn-primary">적용하기</button>
       </div>
     </form>
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--fill)">
+      <p class="card-title" style="font-size:14px;margin:0 0 6px">데이터 백업 · 기기 이동</p>
+      <p class="card-note" style="margin:0 0 10px">기록을 복사해서 다른 기기 `설정 → 가져오기`에 붙여 넣으면 그대로 옮겨져요.</p>
+      <div class="two-col" style="margin-bottom:8px">
+        <button type="button" class="btn-primary" id="exportDataBtn" style="background:var(--fill);color:var(--text);font-size:13px;min-height:42px">백업 복사</button>
+        <button type="button" class="btn-primary" id="toggleImportBtn" style="background:var(--fill);color:var(--text);font-size:13px;min-height:42px">백업 가져오기</button>
+      </div>
+      <div id="backupBox" style="display:none;margin-top:8px">
+        <textarea class="input" id="backupText" rows="4" style="font-size:12px;font-family:ui-monospace,monospace;min-height:92px" placeholder="백업 텍스트를 여기에 붙여 넣으세요"></textarea>
+        <button type="button" class="btn-primary" id="applyImportBtn" style="width:100%;margin-top:8px;min-height:44px;font-size:14px">이 내용으로 불러오기</button>
+      </div>
+      <p class="auto-pill" id="backupMsg" style="display:none;margin-top:6px"></p>
+    </div>
   </div>
 </div>
 
@@ -2672,6 +2685,77 @@
     lsSet('grant_annual', document.getElementById('sGrantAnnual').value);
     settingsModal.classList.remove('open');
     render();
+  });
+
+  // Backup export / import (safe across webviews & browsers)
+  const backupBox = document.getElementById('backupBox');
+  const backupText = document.getElementById('backupText');
+  const backupMsg = document.getElementById('backupMsg');
+  function showBackupMsg(msg, isErr) {
+    backupMsg.textContent = msg;
+    backupMsg.style.display = 'block';
+    backupMsg.style.color = isErr ? 'var(--red)' : 'var(--green)';
+  }
+  function collectBackupObj() {
+    const out = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k) continue;
+        if (k.startsWith('cfg_') || k.startsWith('grant_') || k.startsWith('item_') || k.startsWith('ticket_') || k.startsWith('day_') || k.startsWith('deleted_')) {
+          out[k] = localStorage.getItem(k);
+        }
+      }
+    } catch {}
+    return out;
+  }
+  document.getElementById('exportDataBtn').addEventListener('click', () => {
+    const json = JSON.stringify(collectBackupObj());
+    backupBox.style.display = 'block';
+    backupText.value = json;
+    document.getElementById('applyImportBtn').style.display = 'none';
+    backupText.focus();
+    backupText.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(json).then(() => {
+        showBackupMsg('백업 텍스트를 복사했어요! 다른 기기 설정 → 백업 가져오기에 붙여 넣으세요.');
+      }).catch(() => {
+        showBackupMsg('위 칸을 길게 눌러 전체 복사해 주세요!');
+      });
+    } else {
+      showBackupMsg(copied ? '백업 텍스트를 복사했어요! 다른 기기 설정 → 백업 가져오기에 붙여 넣으세요.' : '위 칸을 길게 눌러 전체 복사해 주세요!');
+    }
+  });
+  document.getElementById('toggleImportBtn').addEventListener('click', () => {
+    backupBox.style.display = 'block';
+    backupText.value = '';
+    document.getElementById('applyImportBtn').style.display = 'block';
+    backupText.focus();
+    showBackupMsg('복사한 백업 텍스트를 붙여 넣고 불러오기를 누르세요.', false);
+    backupMsg.style.color = 'var(--quiet)';
+  });
+  document.getElementById('applyImportBtn').addEventListener('click', () => {
+    const raw = (backupText.value || '').trim();
+    if (!raw) { showBackupMsg('붙여 넣은 내용이 비어 있어요.', true); return; }
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch { showBackupMsg('백업 형식이 올바르지 않아요. 복사한 전체 텍스트를 붙여 넣어 주세요.', true); return; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      showBackupMsg('올바른 백업 데이터가 아니에요.', true);
+      return;
+    }
+    let count = 0;
+    Object.entries(parsed).forEach(([k, v]) => {
+      if (k.startsWith('cfg_') || k.startsWith('grant_') || k.startsWith('item_') || k.startsWith('ticket_') || k.startsWith('day_') || k.startsWith('deleted_')) {
+        lsSet(k, String(v));
+        count += 1;
+      }
+    });
+    if (!count) { showBackupMsg('가져올 기록 키를 찾지 못했어요.', true); return; }
+    showBackupMsg(`${count}개 항목을 성공적으로 불러왔어요!`);
+    render();
+    setTimeout(() => { settingsModal.classList.remove('open'); }, 900);
   });
 
   // Pager & segment tabs
