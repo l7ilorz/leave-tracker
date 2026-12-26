@@ -1127,21 +1127,6 @@
         <div id="ticketContainer"></div>
       </section>
 
-      <section class="card" aria-label="TMO 무료 판별기">
-        <div class="card-head">
-          <h2 class="card-title">TMO 무료 기차 빠른 체크</h2>
-          <p class="card-note">이번 출타 구성 선택</p>
-        </div>
-        <div class="tmo-box">
-          <div class="chip-row" id="tmoChips">
-            <button type="button" class="chip active" data-tmo="reward_only">포상·위로·보상만</button>
-            <button type="button" class="chip" data-tmo="has_annual">연가 1일 이상 포함</button>
-            <button type="button" class="chip" data-tmo="stay_out">외박·외출</button>
-          </div>
-          <div class="tmo-result ok" id="tmoResult">왕복 무료(후급) 대상이에요! 탑승 전에 꼭 TMO 들러서 처리하세요. 특실은 차액(서울~부산 KTX 기준 23,900원) 본인 부담이에요.</div>
-        </div>
-      </section>
-
       <section class="card" aria-label="출타 기록 목록">
         <div class="card-head">
           <h2 class="card-title">출타 기록</h2>
@@ -2237,23 +2222,6 @@
       });
     });
   }
-
-  // TMO quick check
-  const TMO_COPY = {
-    reward_only: { cls: 'ok', text: '왕복 무료(후급) 대상이에요! 탑승 전에 꼭 TMO 들러서 처리하세요. 특실은 차액(서울~부산 KTX 기준 23,900원) 본인 부담이에요.' },
-    has_annual: { cls: 'no', text: '연가가 하루라도 끼면 TMO 무료 이용이 안 돼요. 코레일톡 장병 10% 할인으로 직접 예매하세요!' },
-    stay_out: { cls: 'warn', text: '일반 외박·외출은 보통 TMO 후급 대상이 아니에요. 이동할 땐 장병 할인 또는 일반 예매를 이용하세요.' }
-  };
-  document.getElementById('tmoChips').addEventListener('click', e => {
-    const btn = e.target.closest('.chip');
-    if (!btn) return;
-    document.querySelectorAll('#tmoChips .chip').forEach(c => c.classList.remove('active'));
-    btn.classList.add('active');
-    const info = TMO_COPY[btn.dataset.tmo];
-    const el = document.getElementById('tmoResult');
-    el.className = 'tmo-result ' + info.cls;
-    el.textContent = info.text;
-  });
 
   // Filters & Stat tiles
   document.getElementById('ticketFilterRow').addEventListener('click', e => {
