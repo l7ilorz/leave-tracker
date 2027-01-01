@@ -35,6 +35,8 @@
     --cal-combat-text: #166534;
     --cal-clinic-bg: #FCE7F3;
     --cal-clinic-text: #9D174D;
+    --cal-tent-bg: #FFF0F3;
+    --cal-tent-line: #D9738A;
     --radius-card: 20px;
     --radius-inner: 12px;
   }
@@ -64,6 +66,8 @@
       --cal-combat-text: #BBF7D0;
       --cal-clinic-bg: rgb(244 114 182 / .26);
       --cal-clinic-text: #FBCFE8;
+      --cal-tent-bg: rgb(251 113 133 / .10);
+      --cal-tent-line: rgb(255 194 204 / .72);
     }
   }
   * { box-sizing: border-box; }
@@ -1016,6 +1020,203 @@
     cursor: pointer;
   }
   .glyph { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  /* Calendar view toggle (월간 ↔ 한눈에) */
+  .cal-view-seg {
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--fill);
+    border-radius: 999px;
+    padding: 3px;
+    width: 100%;
+    max-width: 220px;
+    margin-bottom: 10px;
+  }
+  .cal-seg-btn {
+    appearance: none;
+    border: 0;
+    min-height: 36px;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--quiet);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 160ms ease-out, color 160ms ease-out, transform 120ms ease-out;
+  }
+  .cal-seg-btn:active { transform: scale(.97); }
+  .cal-seg-btn.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 2px 8px rgb(0 0 0 / .08);
+  }
+
+  /* Overview (1~8월 한눈에) */
+  .cal-card.ov-mode { padding: 12px 12px 10px; }
+  .cal-card.ov-mode .cal-view-seg { margin-bottom: 8px; }
+  .ov-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 2px 6px;
+  }
+  .ov-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .ov-hint {
+    font-size: 11px;
+    color: var(--quiet);
+    white-space: nowrap;
+  }
+  .ov-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .ov-month {
+    background: var(--fill);
+    border-radius: 12px;
+    padding: 5px 4px 4px;
+    min-width: 0;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ov-month:active { transform: scale(.98); }
+  .ov-mhead {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    width: 100%;
+    padding: 0 2px;
+    min-height: 18px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .ov-mname {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    margin-right: 1px;
+  }
+  .ov-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .ov-chip.leave { background: var(--cal-leave-bg); color: var(--cal-leave-text); }
+  .ov-chip.tent { background: var(--cal-tent-bg); color: var(--cal-leave-text); box-shadow: inset 0 0 0 1px var(--cal-tent-line); padding: 0 4px; }
+  .ov-chip.overnight { background: var(--cal-out-bg); color: var(--cal-out-text); }
+  .ov-chip.outing { background: transparent; color: var(--cal-out-text); box-shadow: inset 0 0 0 1px var(--cal-out-text); }
+  .ov-chip.combat { background: var(--cal-combat-bg); color: var(--cal-combat-text); }
+  .ov-chip.clinic { background: var(--cal-clinic-bg); color: var(--cal-clinic-text); }
+  .ov-chip.ms { background: var(--key); color: var(--on-key); }
+  .ov-weeks {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-auto-rows: 18px;
+    column-gap: 1px;
+    row-gap: 1px;
+    margin-top: 2px;
+  }
+  .ov-day {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+    transition: transform 100ms ease-out;
+  }
+  .ov-day:active { transform: scale(.86); }
+  .ov-day.empty { cursor: default; pointer-events: none; }
+  .ov-day.sun { color: var(--cal-leave-text); }
+  .ov-day.sat { color: var(--cal-out-text); }
+  .ov-day.holiday::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 1px;
+    width: 3px;
+    height: 3px;
+    margin-left: -1.5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: .8;
+  }
+  .ov-day.today { outline: 1.5px solid var(--text); outline-offset: -1.5px; font-weight: 800; }
+  .ov-day.leave { background: var(--cal-leave-bg); color: var(--cal-leave-text); font-weight: 700; }
+  .ov-day.leave.tent { background: var(--cal-tent-bg); box-shadow: inset 0 0 0 1px var(--cal-tent-line); }
+  .ov-day.overnight { background: var(--cal-out-bg); color: var(--cal-out-text); font-weight: 700; }
+  .ov-day.outing { background: var(--card); color: var(--cal-out-text); box-shadow: inset 0 0 0 1.4px var(--cal-out-text); font-weight: 700; }
+  .ov-day.combat { background: var(--cal-combat-bg); color: var(--cal-combat-text); font-weight: 700; }
+  .ov-day.clinic { background: var(--cal-clinic-bg); color: var(--cal-clinic-text); font-weight: 700; }
+  .ov-day.milestone { background: var(--key); color: var(--on-key); font-weight: 800; }
+  .ov-day.cont-l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+  .ov-day.cont-r { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .ov-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 3px;
+    margin-top: 7px;
+    font-size: 10px;
+    color: var(--quiet);
+    line-height: 1.2;
+  }
+  .ol-item { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .ol-item[hidden] { display: none; }
+  .ol-sw {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .ol-sw.leave { background: var(--cal-leave-bg); }
+  .ol-sw.tent { background: var(--cal-tent-bg); box-shadow: inset 0 0 0 1px var(--cal-tent-line); }
+  .ol-sw.out { background: var(--cal-out-bg); }
+  .ol-sw.outing { background: var(--card); box-shadow: inset 0 0 0 1.3px var(--cal-out-text); }
+  .ol-sw.combat { background: var(--cal-combat-bg); }
+  .ol-sw.clinic { background: var(--cal-clinic-bg); }
+  .ol-sw.ms { background: var(--key); border-radius: 999px; }
+  .ol-sw.hol { background: var(--cal-leave-text); border-radius: 999px; width: 6px; height: 6px; margin: 0 2px; }
+  @media (min-width: 680px) {
+    .ov-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .ov-weeks { grid-auto-rows: 22px; }
+    .ov-day { font-size: 12px; }
+    .ov-mname { font-size: 13px; }
+    .ov-chip { font-size: 10.5px; }
+    .ov-legend { font-size: 11px; }
+  }
 </style>
 </head>
 <body>
@@ -1148,32 +1349,55 @@
   <!-- Page 1: Calendar -->
   <div class="page-pane" id="paneCal">
     <div class="wrap">
-      <section class="card" aria-label="출타 캘린더">
-        <div class="cal-nav">
-          <h2 class="cal-month-title" id="calTitle">2026년 12월</h2>
-          <div class="cal-nav-btns">
-            <button type="button" class="cal-btn" id="calTodayBtn">오늘</button>
-            <button type="button" class="cal-btn" id="calPrevBtn" aria-label="이전 달">
-              <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-left"></use></svg>
-            </button>
-            <button type="button" class="cal-btn" id="calNextBtn" aria-label="다음 달">
-              <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
-            </button>
+      <section class="card cal-card ov-mode" id="calCard" aria-label="출타 캘린더">
+        <div class="cal-view-seg" role="tablist" aria-label="캘린더 보기 전환">
+          <button type="button" class="cal-seg-btn" id="calSegMonth" role="tab" aria-selected="false">월간</button>
+          <button type="button" class="cal-seg-btn active" id="calSegOverview" role="tab" aria-selected="true">한눈에</button>
+        </div>
+        <div id="calMonthView" role="tabpanel" aria-label="월간 캘린더" style="display:none">
+          <div class="cal-nav">
+            <h2 class="cal-month-title" id="calTitle">2026년 12월</h2>
+            <div class="cal-nav-btns">
+              <button type="button" class="cal-btn" id="calTodayBtn">오늘</button>
+              <button type="button" class="cal-btn" id="calPrevBtn" aria-label="이전 달">
+                <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-left"></use></svg>
+              </button>
+              <button type="button" class="cal-btn" id="calNextBtn" aria-label="다음 달">
+                <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+              </button>
+            </div>
+          </div>
+          <div class="cal-weekdays">
+            <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+          </div>
+          <div class="cal-weeks" id="calGrid"></div>
+          <div class="cal-legend">
+            <span class="legend-item"><span class="swatch leave"></span>휴가</span>
+            <span class="legend-item"><span class="swatch out"></span>외박·외출</span>
+            <span class="legend-item"><span class="swatch combat"></span>전투휴무</span>
+            <span class="legend-item"><span class="swatch milestone"></span>입대·전역</span>
+            <span class="legend-item" style="margin-left:auto">꾹 눌러 전투휴무</span>
           </div>
         </div>
-        <div class="cal-weekdays">
-          <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
-        </div>
-        <div class="cal-weeks" id="calGrid"></div>
-        <div class="cal-legend">
-          <span class="legend-item"><span class="swatch leave"></span>휴가</span>
-          <span class="legend-item"><span class="swatch out"></span>외박·외출</span>
-          <span class="legend-item"><span class="swatch combat"></span>전투휴무</span>
-          <span class="legend-item"><span class="swatch milestone"></span>입대·전역</span>
-          <span class="legend-item" style="margin-left:auto">꾹 눌러 전투휴무</span>
+        <div id="calOverviewView" role="tabpanel" aria-label="연도 한눈에 보기">
+          <div class="ov-head">
+            <h2 class="ov-title" id="ovTitle">2027년 1~8월</h2>
+            <span class="ov-hint">달·날짜를 누르면 월간으로</span>
+          </div>
+          <div class="ov-grid" id="ovGrid"></div>
+          <div class="ov-legend">
+            <span class="ol-item"><span class="ol-sw leave"></span>확정휴가</span>
+            <span class="ol-item"><span class="ol-sw tent"></span>예정휴가</span>
+            <span class="ol-item"><span class="ol-sw out"></span>외박</span>
+            <span class="ol-item"><span class="ol-sw outing"></span>외출</span>
+            <span class="ol-item"><span class="ol-sw combat"></span>전투</span>
+            <span class="ol-item"><span class="ol-sw ms"></span>입대·전역</span>
+            <span class="ol-item"><span class="ol-sw hol"></span>공휴일</span>
+            <span class="ol-item" id="ovLegendClinic" hidden><span class="ol-sw clinic"></span>외진</span>
+          </div>
         </div>
       </section>
-      <section class="card" aria-label="이달의 출타">
+      <section class="card" id="calMonthCard" aria-label="이달의 출타">
         <div class="card-head">
           <h2 class="card-title" id="calMonthListTitle">이달의 출타</h2>
           <button type="button" class="add-btn" id="openAddFromCalBtn">
@@ -1655,6 +1879,7 @@
   const _initNow = new Date();
   let calYear = Number(sessionStorage.getItem('calY')) || _initNow.getFullYear();
   let calMonth = sessionStorage.getItem('calM') !== null ? Number(sessionStorage.getItem('calM')) : _initNow.getMonth();
+  let calView = sessionStorage.getItem('calView') === 'month' ? 'month' : 'overview';
 
   function isoOf(y, m, d) {
     return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -1971,6 +2196,187 @@
     }
   }
 
+  function getOverviewScope(cfg) {
+    const disch = parseDate(cfg.discharge);
+    if (disch) {
+      return { year: disch.getFullYear(), monthCount: Math.max(1, Math.min(8, disch.getMonth() + 1)) };
+    }
+    return { year: new Date().getFullYear(), monthCount: 8 };
+  }
+
+  function applyCalView() {
+    const isOv = calView !== 'month';
+    document.getElementById('calCard').classList.toggle('ov-mode', isOv);
+    document.getElementById('calMonthView').style.display = isOv ? 'none' : '';
+    document.getElementById('calOverviewView').style.display = isOv ? '' : 'none';
+    document.getElementById('calMonthCard').style.display = isOv ? 'none' : '';
+    const segM = document.getElementById('calSegMonth');
+    const segO = document.getElementById('calSegOverview');
+    segM.classList.toggle('active', !isOv);
+    segO.classList.toggle('active', isOv);
+    segM.setAttribute('aria-selected', String(!isOv));
+    segO.setAttribute('aria-selected', String(isOv));
+  }
+  function setCalView(v) {
+    calView = v === 'month' ? 'month' : 'overview';
+    sessionStorage.setItem('calView', calView);
+    applyCalView();
+  }
+  function goToMonth(y, m) {
+    calYear = y;
+    calMonth = m;
+    sessionStorage.setItem('calY', calYear);
+    sessionStorage.setItem('calM', calMonth);
+    calView = 'month';
+    sessionStorage.setItem('calView', calView);
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function renderOverview(entries, dayNotes, branch, cfg) {
+    const curBranch = branch || getSettings().branch;
+    const settingsCfg = cfg || getSettings();
+    const { year, monthCount } = getOverviewScope(settingsCfg);
+    document.getElementById('ovTitle').textContent = monthCount === 1
+      ? `${year}년 1월`
+      : `${year}년 1~${monthCount}월`;
+    const now = new Date();
+    const todayIso = isoOf(now.getFullYear(), now.getMonth(), now.getDate());
+
+    const milestones = {};
+    if (settingsCfg.enlist) milestones[settingsCfg.enlist] = { label: '입대', name: '입대일' };
+    if (settingsCfg.discharge) milestones[settingsCfg.discharge] = { label: '전역', name: '전역일' };
+
+    const PRIORITY = { clinic: 1, combat: 2, outing: 3, overnight: 4, leave: 5, milestone: 6 };
+    const tiles = [];
+    let hasClinic = false;
+
+    for (let m = 0; m < monthCount; m++) {
+      const monthStartIso = isoOf(year, m, 1);
+      const lastDate = new Date(year, m + 1, 0).getDate();
+      const monthEndIso = isoOf(year, m, lastDate);
+      const firstDow = new Date(year, m, 1).getDay();
+
+      const dayState = {};
+      function put(iso, st) {
+        const prev = dayState[iso];
+        if (!prev) {
+          dayState[iso] = { type: st.type, tentative: !!st.tentative, segId: st.segId, titles: (st.titles || []).slice() };
+        } else {
+          const titles = prev.titles.concat(st.titles || []);
+          if ((PRIORITY[st.type] || 0) > (PRIORITY[prev.type] || 0)) {
+            dayState[iso] = { type: st.type, tentative: !!st.tentative, segId: st.segId, titles };
+          } else {
+            prev.titles = titles;
+          }
+        }
+        if (st.type === 'clinic') hasClinic = true;
+      }
+
+      let confLeaveDays = 0, tentLeaveDays = 0, overnightCnt = 0, outingCnt = 0;
+      let combatCnt = 0, clinicCnt = 0;
+      const msHere = [];
+
+      entries.forEach(it => {
+        if (!it.start) return;
+        const endIso = it.end || it.start;
+        if (endIso < monthStartIso || it.start > monthEndIso) return;
+        const ovStartIso = it.start > monthStartIso ? it.start : monthStartIso;
+        const ovEndIso = endIso < monthEndIso ? endIso : monthEndIso;
+        const sd = parseDate(ovStartIso), ed = parseDate(ovEndIso);
+        if (!sd || !ed || ed < sd) return;
+        const leaveLike = isLeaveLike(it, curBranch);
+        const type = leaveLike ? 'leave' : (it.kind === 'overnight' ? 'overnight' : 'outing');
+        let dayCnt = 0;
+        const cur = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate());
+        while (cur <= ed) {
+          const iso = isoOf(cur.getFullYear(), cur.getMonth(), cur.getDate());
+          put(iso, { type, tentative: !!it.tentative, segId: it.id, titles: [it.title || type] });
+          dayCnt += 1;
+          cur.setDate(cur.getDate() + 1);
+        }
+        const startsHere = it.start >= monthStartIso && it.start <= monthEndIso;
+        if (type === 'leave') {
+          if (it.tentative) tentLeaveDays += dayCnt; else confLeaveDays += dayCnt;
+        } else if (startsHere && type === 'overnight') {
+          overnightCnt += 1;
+        } else if (startsHere) {
+          outingCnt += 1;
+        }
+      });
+
+      (dayNotes || []).forEach(n => {
+        if (!n.date || n.date < monthStartIso || n.date > monthEndIso) return;
+        const type = n.kind === 'clinic' ? 'clinic' : 'combat';
+        put(n.date, { type, segId: n.id, titles: [n.title || (type === 'clinic' ? '외진' : '전투휴무')] });
+        if (type === 'clinic') clinicCnt += 1; else combatCnt += 1;
+      });
+
+      Object.keys(milestones).forEach(iso => {
+        if (iso < monthStartIso || iso > monthEndIso) return;
+        put(iso, { type: 'milestone', segId: 'ms_' + iso, titles: [milestones[iso].name] });
+        msHere.push(milestones[iso].label);
+      });
+
+      const chips = [];
+      if (confLeaveDays > 0) chips.push(`<span class="ov-chip leave">휴가 ${confLeaveDays}일</span>`);
+      if (tentLeaveDays > 0) chips.push(`<span class="ov-chip tent" title="예정(가등록) 휴가 ${tentLeaveDays}일">휴가 예정 ${tentLeaveDays}일</span>`);
+      if (overnightCnt > 0) chips.push(`<span class="ov-chip overnight">외박 ${overnightCnt}</span>`);
+      if (outingCnt > 0) chips.push(`<span class="ov-chip outing">외출 ${outingCnt}</span>`);
+      if (combatCnt > 0) chips.push(`<span class="ov-chip combat">전투 ${combatCnt}</span>`);
+      if (clinicCnt > 0) chips.push(`<span class="ov-chip clinic">외진 ${clinicCnt}</span>`);
+      msHere.forEach(lbl => chips.push(`<span class="ov-chip ms">${escapeHtml(lbl)}</span>`));
+
+      const cellsHtml = [];
+      for (let c = 0; c < firstDow; c++) cellsHtml.push('<span class="ov-day empty" aria-hidden="true"></span>');
+      for (let dNum = 1; dNum <= lastDate; dNum++) {
+        const iso = isoOf(year, m, dNum);
+        const dow = new Date(year, m, dNum).getDay();
+        const st = dayState[iso];
+        const holName = KR_HOLIDAYS[iso];
+        const cls = ['ov-day'];
+        if (dow === 0) cls.push('sun');
+        if (dow === 6) cls.push('sat');
+        if (holName) cls.push('holiday');
+        const tipParts = [`${m + 1}월 ${dNum}일`];
+        if (holName) tipParts.push(holName);
+        if (st) {
+          cls.push(st.type);
+          if (st.type === 'leave' && st.tentative) cls.push('tent');
+          if (st.segId) {
+            if (dow > 0 && dNum > 1) {
+              const p = dayState[isoOf(year, m, dNum - 1)];
+              if (p && p.segId === st.segId) cls.push('cont-l');
+            }
+            if (dow < 6 && dNum < lastDate) {
+              const nx = dayState[isoOf(year, m, dNum + 1)];
+              if (nx && nx.segId === st.segId) cls.push('cont-r');
+            }
+          }
+          if (st.titles.length) tipParts.push(st.titles.join(', '));
+        }
+        if (iso === todayIso) cls.push('today');
+        const tip = tipParts.join(' · ');
+        cellsHtml.push(`<button type="button" class="${cls.join(' ')}" data-date="${iso}" title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}">${dNum}</button>`);
+      }
+
+      tiles.push(`<div class="ov-month" data-y="${year}" data-m="${m}" role="group" aria-label="${year}년 ${m + 1}월">
+        <button type="button" class="ov-mhead" aria-label="${year}년 ${m + 1}월 월간 캘린더 열기">
+          <span class="ov-mname">${m + 1}월</span>${chips.join('')}
+        </button>
+        <div class="ov-weeks">${cellsHtml.join('')}</div>
+      </div>`);
+    }
+
+    const gridEl = document.getElementById('ovGrid');
+    gridEl.innerHTML = tiles.join('');
+    gridEl.querySelectorAll('.ov-month').forEach(tile => {
+      tile.addEventListener('click', () => goToMonth(Number(tile.dataset.y), Number(tile.dataset.m)));
+    });
+    const legendClinic = document.getElementById('ovLegendClinic');
+    if (legendClinic) legendClinic.hidden = !hasClinic;
+  }
+
   function render() {
     const cfg = getSettings();
     const bInfo = getBranchInfo(cfg.branch);
@@ -2112,6 +2518,8 @@
     }
 
     renderCalendar(entries, dayNotes, cfg.branch, cfg);
+    renderOverview(entries, dayNotes, cfg.branch, cfg);
+    applyCalView();
 
     // Ticket box
     document.querySelectorAll('#ticketFilterRow .filter-chip').forEach(btn => {
@@ -2296,6 +2704,8 @@
     sessionStorage.setItem('calM', calMonth);
     render();
   });
+  document.getElementById('calSegMonth').addEventListener('click', () => setCalView('month'));
+  document.getElementById('calSegOverview').addEventListener('click', () => setCalView('overview'));
   document.getElementById('closeTicketModal').addEventListener('click', () => ticketModal.classList.remove('open'));
   ticketModal.addEventListener('click', e => { if (e.target === ticketModal) ticketModal.classList.remove('open'); });
   document.getElementById('tTypeRow').addEventListener('click', e => {
